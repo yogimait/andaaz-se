@@ -62,10 +62,10 @@ Full detail in [[Architecture]].
 | API contract | Frozen in [[API]]: 6 routes, `job_id` from presign, single job document |
 | Mock fixtures | `mocks/mock_recipe.json`, `mocks/mock_job_status.json`, validated by tests |
 | Backend scaffold | App boots, envelope helpers, `/health` |
-| Routes | All 6 implemented and exercised in stub mode; 24 tests green |
+| Routes | All 6 implemented and exercised in stub and real-mode fake flows; 43 tests green |
 | Stub mode | Full local flow: upload sink, simulated pipeline, placeholder frames, samples, Q&A |
-| Real pipeline | `services/pipeline.py` real branch awaits Gauru's services and Udi's agent |
-| AWS integration | Owned by Gauru; not wired |
+| Real pipeline | Branch wired to contract fakes (s3, transcribe, ffmpeg, orchestrator, qa signatures verified); awaits teammates' modules |
+| AWS integration | Prod boot + CORS preflight verified locally; live bucket, creds and deploy pending Gauru |
 
 ## Quick start
 

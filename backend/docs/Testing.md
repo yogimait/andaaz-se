@@ -51,6 +51,11 @@ Two files cover stub mode; `tests/test_real_mode.py` exercises `USE_STUBS=false`
 | `test_real_pipeline_maps_failures_to_registered_codes` | Each service exception maps to `TRANSCRIBE_FAILED` / `JOB_TIMEOUT` / `BEDROCK_FAILED` / `PIPELINE_FAILED` at frozen progress |
 | `test_real_temp_video_cleaned_up_when_agent_and_ffmpeg_fail` | `cleanup` still runs after an agent failure |
 | `test_real_qa_model_failure_becomes_bedrock_failed` | `/ask` model error returns 502 `BEDROCK_FAILED` with details and message |
+| `test_preflight_allows_production_and_local_origins` | CORS preflight from configured origins returns allow-origin and POST in methods |
+| `test_allowed_origin_receives_cors_headers_on_get` | Actual GET carries allow-origin and exposes ETag |
+| `test_disallowed_origin_gets_no_cors_headers` | Unknown origin gets no CORS header; preflight rejected with 400 |
+| `test_production_app_hides_dev_routes_and_exposes_contract_only` | Real boot exposes exactly the 7 contract paths; `/api/dev/*` 404 `NOT_FOUND` |
+| `test_stub_app_serves_dev_frame_but_keeps_it_out_of_schema` | Stub dev routes work yet stay out of OpenAPI |
 
 New tests are added when logic appears: key derivation, `HeadObject` check, presign validation, route contracts. Each must fail when the behaviour regresses; no coverage theatre.
 

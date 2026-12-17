@@ -31,7 +31,7 @@ The browser never holds AWS credentials. It receives short-lived presigned URLs 
 
 | Module | Responsibility | Owner |
 | --- | --- | --- |
-| `main.py` | App factory, CORS, exception handlers, router registration | Yogi |
+| `main.py` | App factory `create_app(settings)`, CORS, exception handlers, router registration; dev router mounts only when `USE_STUBS` | Yogi |
 | `config.py` | Environment settings, cached singleton | Yogi |
 | `core/response.py` | `ok()` / `fail()` — the only place the response envelope is built | Yogi |
 | `core/errors.py` | Registered error codes and `AppError` | Yogi |
