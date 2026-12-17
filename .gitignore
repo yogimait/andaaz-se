@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local config and secrets
+.env
+.env.*
+!.env.example
+
+# Node / frontend
+node_modules/
+.next/
+out/
+
+# Build and OS noise
+dist/
+build/
+*.log
+.DS_Store
+Thumbs.db
+
+# Temp media used for local pipeline testing
+backend/tmp/
