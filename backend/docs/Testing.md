@@ -1,0 +1,88 @@
+# Testing
+
+Verification rules for the backend. Related: [[API]], [[Pipeline]], [[Architecture]].
+
+## Commands
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+pytest -q
+uvicorn main:app --reload
+python scripts/smoke.py        # against the running server, 31 checks
+```
+
+Run `pytest -q` before every PR. A change that breaks the envelope, the state order, the job document, or the fixtures does not merge.
+
+## Automated checks
+
+Two files, assert-based, no mocking library. `MemoryStore` replaces S3.
+
+| Test | Guards |
+| --- | --- |
+| `test_health_envelope` | Success responses carry `status`, `statusCode`, `data`; `statusCode` equals HTTP status |
+| `test_unknown_route_is_enveloped` | 404 from Starlette is wrapped as `NOT_FOUND` |
+| `test_job_states_are_ordered` | `STATE_PROGRESS` follows the documented state order, ends at 100, excludes `FAILED` |
+| `test_create_is_idempotent` | A repeated presign cannot create two documents for one `job_id` |
+| `test_status_transitions_advance_progress_and_logs` | State order, progress map, append-only logs |
+| `test_failure_keeps_last_progress` | `FAILED` freezes progress and records the error code |
+| `test_complete_stores_recipe_transcript_and_logs` | One write attaches recipe, transcript, agent logs, `COMPLETED`, 100 |
+| `test_recipe_not_ready_before_completion` | `JOB_NOT_READY` before completion |
+| `test_terminal_job_cannot_advance` | No write lands after `COMPLETED` / `FAILED` |
+| `test_unknown_job_raises_contract_error` | `JOB_NOT_FOUND` 404 |
+| `test_stale_job_becomes_failed` | Timeout guard turns an orphan into `JOB_TIMEOUT` |
+| `test_fresh_job_is_not_stale` | The guard does not fire early |
+| `test_mock_recipe_matches_contract` | Fixture keys, units, confidence range, frame-key prefix |
+| `test_mock_job_status_matches_contract` | Running document parses as `JobDocument`, transcript and agent logs typed |
+| `test_presign_issues_job_and_key` | Presign mints `job_id`, derives `raw/{job_id}.mp4`, returns upload tuple |
+| `test_presign_rejects_bad_type` / `test_presign_rejects_oversize` | 415 and 413 before anything is signed |
+| `test_process_unknown_job` / `test_process_without_upload` | 404 `JOB_NOT_FOUND` and `MEDIA_NOT_FOUND` |
+| `test_full_stub_flow` | Upload, process, poll to `COMPLETED`, recipe, video and frame URLs all resolve |
+| `test_process_is_idempotent` | Second `/process` returns the document, does not restart |
+| `test_samples_are_seeded_and_askable` | Two samples, completed document, grounded answer with citations |
+| `test_ask_before_completion` | 409 `JOB_NOT_READY` |
+| `test_unknown_route_and_job_are_enveloped` | 404s keep the envelope |
+
+New tests are added when logic appears: key derivation, `HeadObject` check, presign validation, route contracts. Each must fail when the behaviour regresses; no coverage theatre.
+
+## Contract smoke matrix
+
+Run manually against a live server with `python scripts/smoke.py` (31 checks, stdlib only, exits non-zero on failure). Every row is a demo path.
+
+| Case | Call | Expected |
+| --- | --- | --- |
+| Health | `GET /health` | 200, `data.ok = true` |
+| Presign good | `POST /api/uploads/presign` mp4, 18 MB | 200, `job_id` + `upload_url` |
+| Presign bad type | same with `application/pdf` | 415 `UNSUPPORTED_MEDIA_TYPE` |
+| Presign oversize | `size_bytes` > 100 MB | 413 `FILE_TOO_LARGE` |
+| Missing field | body without `content_type` | 422 `VALIDATION_FAILED` |
+| Stub upload | `PUT /api/dev/uploads/{id}` with bytes | 200 (stub mode only) |
+| Process unknown id | `POST /api/jobs/nope/process` | 404 `JOB_NOT_FOUND` |
+| Process before upload | valid id, object absent | 404 `MEDIA_NOT_FOUND` |
+| Double process | same call twice | 202, same document, one run |
+| Unknown job | `GET /api/jobs/nope` | 404 `JOB_NOT_FOUND` |
+| Running poll | `GET /api/jobs/{id}` mid-pipeline | 200, non-terminal status, `recipe: null` |
+| Completed poll | after pipeline | 200, `recipe` set, `video_url` and every `*_frame_url` resolve |
+| Stub video | `GET /api/dev/media/{id}` | 200, bytes match the upload |
+| Stub frame | `GET /api/dev/frames/{id}/t_8.jpg` | 200, `image/jpeg` |
+| Samples | `GET /api/samples` | 2 entries, `status: COMPLETED`, thumbnail URLs resolve |
+| Ask too early | `POST /api/recipes/{id}/ask` on running job | 409 `JOB_NOT_READY` |
+| Ask happy path | on completed job | 200 with `answer` + `citations` |
+
+## Manual verification before reporting done
+
+1. `pytest -q` green.
+2. `GET /docs` renders and every route has a summary.
+3. One full browser-to-AWS run: presign, upload, process, watch states, open recipe, seek a checkpoint, ask a question.
+4. Error path exercised once with a deliberately broken upload (wrong content type).
+5. No secret in `git status`; `.env` untracked.
+6. Docs match the code: [[API]] paths and payloads, [[Pipeline]] states, [[Data-Model]] keys.
+7. DevVault hub note and its `Home.md` row still describe reality.
+
+## Definition of done for the backend
+
+- All six routes match [[API]] byte for byte.
+- Every response in the smoke matrix behaves as tabulated.
+- Failed jobs are explainable in the UI, never silent.
+- Sample jobs open instantly, without AWS.
+- README setup works in under five minutes on a clean machine.
