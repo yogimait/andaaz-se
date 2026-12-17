@@ -157,6 +157,8 @@ Pre-baked demo jobs, so judges and the demo video never wait on a live pipeline.
 
 One-click sample flow: the UI fetches this list, then navigates straight to `/recipe/{job_id}` and polls endpoint 4 like any other job.
 
+Stub mode seeds both entries from fixtures. Real mode returns only samples whose completed document exists in storage (`recipes/sample-*.json`), omitting missing ones; it never writes sample documents itself. Thumbnail key convention: `frames/{sample_job_id}/t_8.jpg`.
+
 ### 6. `POST /api/recipes/{job_id}/ask`
 
 Grounded Q&A over a completed recipe.

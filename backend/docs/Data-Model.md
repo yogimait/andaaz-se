@@ -13,7 +13,7 @@ Everything the backend persists lives in one S3 bucket. No database, no local st
 
 One document per job, not two. The same file is the progress record and the finished artifact, which means one read serves every poll.
 
-Sample jobs use the same prefixes with fixed ids, `sample-gajar-halwa` and `sample-masala-chai`, written during prep by Gauru. No special `samples/` prefix.
+Sample jobs use the same prefixes with fixed ids, `sample-gajar-halwa` and `sample-masala-chai`, written during prep by Gauru. No special `samples/` prefix. Stub mode seeds mock sample documents in memory; real mode only lists completed pre-baked documents from S3 and never fabricates them.
 
 ## Job document
 

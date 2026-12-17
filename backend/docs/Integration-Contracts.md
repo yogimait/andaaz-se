@@ -40,6 +40,9 @@ Owned by the pipeline and Gauru, consumed by everyone.
 | `transcripts/{job_id}.json` | `transcribe_service` | pipeline, orchestrator |
 | `frames/{job_id}/t_{sec}.jpg` | `ffmpeg_service` | orchestrator, API signing |
 | `recipes/{job_id}.json` | `job_store` | `GET /api/jobs/{id}`, qa agent |
+| `recipes/sample-*.json` | Gauru, pre-baked before demo | `GET /api/samples`, `GET /api/jobs/{id}` |
+| `frames/sample-*/t_{sec}.jpg` | Gauru, pre-baked; `t_8.jpg` is the card thumbnail | samples list, recipe view |
+| `raw/sample-*.mp4` | Gauru, pre-baked | sample video player |
 
 ## `services/s3_service.py` — Gauru
 
