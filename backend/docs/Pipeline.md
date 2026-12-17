@@ -59,7 +59,7 @@ sequenceDiagram
 
 | State | Code | Work |
 | --- | --- | --- |
-| `TRANSCRIBING` | `transcribe_service` (Gauru) | Transcribe batch job, poll every 5 s, parse `audio_segments` into `[{start, end, text}]` |
+| `TRANSCRIBING` | `transcribe_service` (Gauru) | Transcribe batch job, poll every 5 s, parse `audio_segments` into `[{start, end, text}]`. `media_format` is derived from the stored key extension (`mp4` / `mov`). |
 | `ANALYZING_VIDEO` | `ffmpeg_service` (Gauru) | Download video once, slice 5–6 frames per cue, resize ≤ 768 px, upload to S3 |
 | `ANALYZING_VIDEO` | `agent/orchestrator.py` (Udi) | Strands tool loop, lag alignment, final structured synthesis |
 | both | `pipeline.py` (Yogi) | Ordering, stage logs, error translation, document writes |

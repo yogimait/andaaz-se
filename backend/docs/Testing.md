@@ -16,7 +16,7 @@ Run `pytest -q` before every PR. A change that breaks the envelope, the state or
 
 ## Automated checks
 
-Two files, assert-based, no mocking library. `MemoryStore` replaces S3.
+Two files cover stub mode; `tests/test_real_mode.py` exercises `USE_STUBS=false` against `tests/real_fakes.py`, which implements the exact signatures from [[Integration-Contracts]] so a wiring mismatch raises `TypeError`. No mocking library.
 
 | Test | Guards |
 | --- | --- |
@@ -42,6 +42,12 @@ Two files, assert-based, no mocking library. `MemoryStore` replaces S3.
 | `test_samples_are_seeded_and_askable` | Two samples, completed document, grounded answer with citations |
 | `test_ask_before_completion` | 409 `JOB_NOT_READY` |
 | `test_unknown_route_and_job_are_enveloped` | 404s keep the envelope |
+| `test_real_presign_signs_with_s3_service` | Real mode signs through `presign_put(key, content_type, expires_in)` |
+| `test_real_process_requires_uploaded_media` | Real `object_exists` gate before starting |
+| `test_real_pipeline_runs_through_contract_modules` | Real flow calls transcribe, ffmpeg download, orchestrator with contract signatures; signs video and frame URLs; cleans temp video |
+| `test_real_mov_upload_passes_matching_media_format` | `.mov` key sends `media_format="mov"` to Transcribe |
+| `test_real_ask_uses_qa_agent_and_signs_citations` | Q&A route calls `qa_agent.answer`, signs citation frame keys |
+| `test_real_samples_lists_only_preexisting_completed_documents` | Real mode never seeds; lists only pre-baked completed samples and signs video/thumbnail |
 
 New tests are added when logic appears: key derivation, `HeadObject` check, presign validation, route contracts. Each must fail when the behaviour regresses; no coverage theatre.
 

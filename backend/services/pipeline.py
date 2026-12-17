@@ -86,7 +86,8 @@ def _run_real(job_id: str) -> None:
     if not document.s3_key:
         raise ValueError("job document has no s3_key")
 
-    result = transcribe_service.transcribe(job_id, document.s3_key)
+    media_format = (Path(document.s3_key).suffix or ".mp4").lstrip(".")
+    result = transcribe_service.transcribe(job_id, document.s3_key, media_format=media_format)
     job_store.set_status(
         job_id,
         JobState.TRANSCRIBING,
