@@ -28,7 +28,14 @@ async def ask(job_id: str, body: AskRequest):
 
     from agent import qa_agent
 
-    result = qa_agent.answer(job_id, document.recipe, body.question)
+    try:
+        result = qa_agent.answer(job_id, document.recipe, body.question)
+    except Exception as exc:  # noqa: BLE001 - any QA failure maps to a registered code
+        raise AppError(
+            "BEDROCK_FAILED",
+            message="Could not answer the question right now.",
+            details={"error": type(exc).__name__},
+        ) from exc
     return ok(
         {
             "answer": result.answer,

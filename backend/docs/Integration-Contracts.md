@@ -172,6 +172,7 @@ Terminal documents are never rewritten. `create` is idempotent.
 | `transcribe_service` | `TranscribeTimeout` | `JOB_TIMEOUT` | 504 |
 | `orchestrator` | `AgentModelFailed` | `BEDROCK_FAILED` | 502 |
 | `orchestrator` | `AgentOutputInvalid` | `PIPELINE_FAILED` | 500 |
+| `qa_agent` | `BedrockFailed` or any exception | `BEDROCK_FAILED` | 502 |
 | `ffmpeg_service` | `FFmpegFailed` | `PIPELINE_FAILED` | 500 |
 | `s3_service` | `ClientError` | `INTERNAL_ERROR` (route) / `PIPELINE_FAILED` (job) | 500 |
 | anything | unhandled | `INTERNAL_ERROR` | 500 |

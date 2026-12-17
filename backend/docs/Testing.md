@@ -48,6 +48,9 @@ Two files cover stub mode; `tests/test_real_mode.py` exercises `USE_STUBS=false`
 | `test_real_mov_upload_passes_matching_media_format` | `.mov` key sends `media_format="mov"` to Transcribe |
 | `test_real_ask_uses_qa_agent_and_signs_citations` | Q&A route calls `qa_agent.answer`, signs citation frame keys |
 | `test_real_samples_lists_only_preexisting_completed_documents` | Real mode never seeds; lists only pre-baked completed samples and signs video/thumbnail |
+| `test_real_pipeline_maps_failures_to_registered_codes` | Each service exception maps to `TRANSCRIBE_FAILED` / `JOB_TIMEOUT` / `BEDROCK_FAILED` / `PIPELINE_FAILED` at frozen progress |
+| `test_real_temp_video_cleaned_up_when_agent_and_ffmpeg_fail` | `cleanup` still runs after an agent failure |
+| `test_real_qa_model_failure_becomes_bedrock_failed` | `/ask` model error returns 502 `BEDROCK_FAILED` with details and message |
 
 New tests are added when logic appears: key derivation, `HeadObject` check, presign validation, route contracts. Each must fail when the behaviour regresses; no coverage theatre.
 

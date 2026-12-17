@@ -12,7 +12,15 @@ from config import get_settings
 from main import app
 from models.job import AgentLog, TranscriptSegment
 from services import job_store
-from real_fakes import install
+from real_fakes import (
+    AgentModelFailed,
+    AgentOutputInvalid,
+    BedrockFailed,
+    FFmpegFailed,
+    TranscribeJobFailed,
+    TranscribeTimeout,
+    install,
+)
 
 client = TestClient(app)
 
@@ -138,3 +146,54 @@ def test_real_samples_lists_only_preexisting_completed_documents(fakes):
 
     job = client.get("/api/jobs/sample-gajar-halwa").json()["data"]
     assert job["video_url"] == "https://fake-s3.test/raw/sample-gajar-halwa.mp4?get=1"
+
+
+@pytest.mark.parametrize(
+    ("error", "code", "progress"),
+    [
+        (TranscribeJobFailed("job failed"), "TRANSCRIBE_FAILED", 20),
+        (TranscribeTimeout("poll cap"), "JOB_TIMEOUT", 20),
+        (AgentModelFailed("throttled"), "BEDROCK_FAILED", 55),
+        (AgentOutputInvalid("schema"), "PIPELINE_FAILED", 55),
+        (FFmpegFailed("decode"), "PIPELINE_FAILED", 55),
+    ],
+)
+def test_real_pipeline_maps_failures_to_registered_codes(fakes, error, code, progress):
+    if isinstance(error, FFmpegFailed):
+        fakes.ffmpeg.download_error = error
+    elif isinstance(error, (AgentModelFailed, AgentOutputInvalid)):
+        fakes.orchestrator.raise_error = error
+    else:
+        fakes.transcribe.raise_error = error
+
+    job_id, _ = start_job(fakes)
+    client.post(f"/api/jobs/{job_id}/process")
+
+    job = client.get(f"/api/jobs/{job_id}").json()["data"]
+    assert job["status"] == "FAILED"
+    assert job["error"]["code"] == code
+    assert job["progress"] == progress
+    assert job["recipe"] is None
+    assert all(log["status"] != "COMPLETED" for log in job["stage_logs"])
+
+
+def test_real_temp_video_cleaned_up_when_agent_and_ffmpeg_fail(fakes):
+    fakes.orchestrator.raise_error = AgentModelFailed("boom")
+    job_id, _ = start_job(fakes)
+    client.post(f"/api/jobs/{job_id}/process")
+    assert fakes.ffmpeg.cleaned == [job_id]
+
+
+def test_real_qa_model_failure_becomes_bedrock_failed(fakes):
+    job_id, _ = start_job(fakes)
+    client.post(f"/api/jobs/{job_id}/process")
+    fakes.qa.raise_error = BedrockFailed("throttled")
+
+    response = client.post(f"/api/recipes/{job_id}/ask", json={"question": "Why did it stick?"})
+    assert response.status_code == 502
+    body = response.json()
+    assert body["status"] is False
+    assert body["statusCode"] == 502
+    assert body["message"] == "Could not answer the question right now."
+    assert body["error"]["code"] == "BEDROCK_FAILED"
+    assert body["error"]["details"] == {"error": "BedrockFailed"}
