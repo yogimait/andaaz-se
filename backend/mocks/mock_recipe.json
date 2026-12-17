@@ -1,0 +1,89 @@
+{
+  "recipe_title": "Gajar ka Halwa",
+  "cuisine_region": "North Indian",
+  "servings": 4,
+  "prep_time_minutes": 15,
+  "cook_time_minutes": 40,
+  "ingredients": [
+    {
+      "raw_colloquial_phrase": "ek kilo gajar",
+      "standard_name": "carrots",
+      "estimated_metric_value": 1000.0,
+      "metric_unit": "g",
+      "confidence_score": 0.9,
+      "source_timestamp_seconds": 8.4,
+      "visual_evidence_frame_key": "frames/sample-gajar-halwa/t_8.jpg"
+    },
+    {
+      "raw_colloquial_phrase": "do bada chammach ghee",
+      "standard_name": "ghee",
+      "estimated_metric_value": 30.0,
+      "metric_unit": "g",
+      "confidence_score": 0.78,
+      "source_timestamp_seconds": 15.2,
+      "visual_evidence_frame_key": "frames/sample-gajar-halwa/t_14.jpg"
+    },
+    {
+      "raw_colloquial_phrase": "thoda sa namak",
+      "standard_name": "salt",
+      "estimated_metric_value": 3.5,
+      "metric_unit": "g",
+      "confidence_score": 0.62,
+      "source_timestamp_seconds": 42.5,
+      "visual_evidence_frame_key": "frames/sample-gajar-halwa/t_42.jpg"
+    },
+    {
+      "raw_colloquial_phrase": "ek katori doodh",
+      "standard_name": "full-fat milk",
+      "estimated_metric_value": 250.0,
+      "metric_unit": "ml",
+      "confidence_score": 0.85,
+      "source_timestamp_seconds": 61.0,
+      "visual_evidence_frame_key": "frames/sample-gajar-halwa/t_60.jpg"
+    }
+  ],
+  "steps": [
+    {
+      "step_number": 1,
+      "title": "Roast the grated carrots",
+      "instruction_text": "Heat ghee on a medium flame and roast the grated carrots until the raw smell disappears.",
+      "start_timestamp": 12.0,
+      "end_timestamp": 65.0,
+      "checkpoints": [
+        {
+          "timestamp_seconds": 58.0,
+          "state_description": "carrots glossy, raw smell gone",
+          "colloquial_trigger": "jab tak kacchapan chala jaye",
+          "frame_key": "frames/sample-gajar-halwa/t_58.jpg"
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "title": "Add milk and simmer",
+      "instruction_text": "Pour the milk in, stir well, and simmer until the mixture thickens and leaves the sides of the kadhai.",
+      "start_timestamp": 66.0,
+      "end_timestamp": 118.0,
+      "checkpoints": [
+        {
+          "timestamp_seconds": 112.0,
+          "state_description": "mixture thick, ghee separating at the edges",
+          "colloquial_trigger": "jab tel alag hone lage",
+          "frame_key": "frames/sample-gajar-halwa/t_112.jpg"
+        }
+      ]
+    }
+  ],
+  "raw_transcript_comparison": [
+    {
+      "timestamp_seconds": 42.0,
+      "raw_text": "ab isme thoda sa namak daalenge",
+      "normalized_instruction": "Add 3.5 g salt"
+    },
+    {
+      "timestamp_seconds": 61.0,
+      "raw_text": "ek katori doodh daal diya",
+      "normalized_instruction": "Add 250 ml full-fat milk"
+    }
+  ]
+}

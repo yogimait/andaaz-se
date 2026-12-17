@@ -1,0 +1,24 @@
+{
+  "job_id": "sample-gajar-halwa",
+  "status": "ANALYZING_VIDEO",
+  "progress": 55,
+  "stage_logs": [
+    { "status": "QUEUED", "at": "2026-12-17T09:10:00Z", "message": "Upload slot issued" },
+    { "status": "TRANSCRIBING", "at": "2026-12-17T09:10:04Z", "message": "Transcribe job started (hi-IN, en-US)" },
+    { "status": "TRANSCRIBING", "at": "2026-12-17T09:10:58Z", "message": "Transcript stored, 31 segments" },
+    { "status": "ANALYZING_VIDEO", "at": "2026-12-17T09:11:05Z", "message": "Aligning 6 cues with keyframes" }
+  ],
+  "recipe": null,
+  "raw_transcript": [
+    { "start": 6.2, "end": 9.1, "text": "ab isme thoda sa namak daalenge" },
+    { "start": 24.0, "end": 27.4, "text": "jab tak kacchapan chala jaye tab tak bhune" },
+    { "start": 61.0, "end": 63.8, "text": "ek katori doodh daal diya" }
+  ],
+  "agent_logs": [
+    { "at": "2026-12-17T09:11:12Z", "tool": "get_timestamped_transcript", "detail": "6 quantity cues, 3 visual checkpoints" },
+    { "at": "2026-12-17T09:11:26Z", "tool": "extract_window_frames", "detail": "frames/sample-gajar-halwa/t_24.jpg (6 frames, past window)" }
+  ],
+  "error": null,
+  "created_at": "2026-12-17T09:10:00Z",
+  "updated_at": "2026-12-17T09:11:26Z"
+}
