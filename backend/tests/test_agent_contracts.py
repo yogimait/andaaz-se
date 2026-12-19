@@ -189,10 +189,15 @@ def test_run_recipe_extraction_returns_recipe_result_and_handles_errors(monkeypa
     video_path = tmp_path / "sample.mp4"
 
     # Success path
-    mock_agent = MagicMock()
-    mock_agent.return_value = SimpleNamespace(structured_output=validated)
+    async def fake_structured_output(output_model, prompt, system_prompt=None, **kwargs):
+        yield {"output": validated}
+
+    mock_model = MagicMock()
+    mock_model.structured_output = fake_structured_output
+    mock_agent = MagicMock(return_value="Verified recipe analysis")
+
     with (
-        patch("agent.orchestrator.NovaAPIModel"),
+        patch("agent.orchestrator.NovaAPIModel", return_value=mock_model),
         patch("agent.orchestrator.Agent", return_value=mock_agent),
     ):
         res = run_recipe_extraction("sample-gajar-halwa", transcript, video_path)
@@ -202,11 +207,15 @@ def test_run_recipe_extraction_returns_recipe_result_and_handles_errors(monkeypa
     assert isinstance(res.agent_logs, list)
 
     # Invalid structured output -> AgentOutputInvalid
-    mock_bad_agent = MagicMock()
-    mock_bad_agent.return_value = SimpleNamespace(structured_output={"invalid": "schema"})
+    async def bad_structured_output(output_model, prompt, system_prompt=None, **kwargs):
+        yield {"output": {"invalid": "schema"}}
+
+    mock_bad_model = MagicMock()
+    mock_bad_model.structured_output = bad_structured_output
+
     with (
-        patch("agent.orchestrator.NovaAPIModel"),
-        patch("agent.orchestrator.Agent", return_value=mock_bad_agent),
+        patch("agent.orchestrator.NovaAPIModel", return_value=mock_bad_model),
+        patch("agent.orchestrator.Agent", return_value=mock_agent),
         pytest.raises(AgentOutputInvalid),
     ):
         run_recipe_extraction("sample-gajar-halwa", transcript, video_path)
@@ -214,7 +223,7 @@ def test_run_recipe_extraction_returns_recipe_result_and_handles_errors(monkeypa
     # Model failure -> AgentModelFailed
     mock_err_agent = MagicMock(side_effect=RuntimeError("Nova API timeout"))
     with (
-        patch("agent.orchestrator.NovaAPIModel"),
+        patch("agent.orchestrator.NovaAPIModel", return_value=mock_model),
         patch("agent.orchestrator.Agent", return_value=mock_err_agent),
         pytest.raises(AgentModelFailed),
     ):
@@ -235,13 +244,14 @@ def test_qa_agent_answer_and_bedrock_failed(monkeypatch):
             }
         ],
     }
-    mock_agent = MagicMock()
-    mock_agent.return_value = SimpleNamespace(structured_output=mock_qa_output)
 
-    with (
-        patch("agent.qa_agent.NovaAPIModel"),
-        patch("agent.qa_agent.Agent", return_value=mock_agent),
-    ):
+    async def fake_structured_output(output_model, prompt, system_prompt=None, **kwargs):
+        yield {"output": mock_qa_output}
+
+    mock_model = MagicMock()
+    mock_model.structured_output = fake_structured_output
+
+    with patch("agent.qa_agent.NovaAPIModel", return_value=mock_model):
         res = answer("sample-gajar-halwa", raw_recipe, "When are the carrots done?")
 
     assert isinstance(res, AnswerResult)
@@ -249,10 +259,15 @@ def test_qa_agent_answer_and_bedrock_failed(monkeypatch):
     assert isinstance(res.citations[0], Citation)
     assert res.citations[0].frame_key == "frames/sample-gajar-halwa/t_58.jpg"
 
-    mock_err_agent = MagicMock(side_effect=RuntimeError("502 Bad Gateway"))
+    async def failing_structured_output(output_model, prompt, system_prompt=None, **kwargs):
+        raise RuntimeError("502 Bad Gateway")
+        yield  # pragma: no cover
+
+    mock_err_model = MagicMock()
+    mock_err_model.structured_output = failing_structured_output
+
     with (
-        patch("agent.qa_agent.NovaAPIModel"),
-        patch("agent.qa_agent.Agent", return_value=mock_err_agent),
+        patch("agent.qa_agent.NovaAPIModel", return_value=mock_err_model),
         pytest.raises(BedrockFailed),
     ):
         answer("sample-gajar-halwa", raw_recipe, "When are the carrots done?")

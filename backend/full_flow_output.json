@@ -1,0 +1,422 @@
+{
+  "job_id": "07cc9306-b8a4-4e68-91e5-d8c9a013d72f",
+  "s3_key": "raw/07cc9306-b8a4-4e68-91e5-d8c9a013d72f.mp4",
+  "status": "COMPLETED",
+  "progress": 100,
+  "stage_logs": [
+    {
+      "status": "QUEUED",
+      "at": "2026-12-19T19:01:58.295733Z",
+      "message": "Upload slot issued"
+    },
+    {
+      "status": "TRANSCRIBING",
+      "at": "2026-12-19T19:02:10.494830Z",
+      "message": "Transcribe job started (hi-IN, en-US)"
+    },
+    {
+      "status": "TRANSCRIBING",
+      "at": "2026-12-19T19:02:32.797292Z",
+      "message": "Transcript stored, 27 segments"
+    },
+    {
+      "status": "ANALYZING_VIDEO",
+      "at": "2026-12-19T19:02:33.781715Z",
+      "message": "Extracting window frames and grounding cues"
+    },
+    {
+      "status": "COMPLETED",
+      "at": "2026-12-19T19:03:49.716524Z",
+      "message": "Recipe validated and stored"
+    }
+  ],
+  "recipe": {
+    "recipe_title": "Paneer Bhurji",
+    "cuisine_region": "Indian",
+    "servings": 4,
+    "prep_time_minutes": 10,
+    "cook_time_minutes": 20,
+    "ingredients": [
+      {
+        "raw_colloquial_phrase": "थोड़ा तेल",
+        "standard_name": "Oil",
+        "estimated_metric_value": 2.0,
+        "metric_unit": "tablespoons",
+        "confidence_score": 0.8,
+        "source_timestamp_seconds": 10.319,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "थोड़ा बटर",
+        "standard_name": "Butter",
+        "estimated_metric_value": 1.0,
+        "metric_unit": "tablespoon",
+        "confidence_score": 0.8,
+        "source_timestamp_seconds": 10.319,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "1/2 चम्मच साबूत जीरा",
+        "standard_name": "Cumin Seeds",
+        "estimated_metric_value": 0.5,
+        "metric_unit": "teaspoon",
+        "confidence_score": 0.9,
+        "source_timestamp_seconds": 10.319,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "एक चम्मच बेसन",
+        "standard_name": "Gram Flour",
+        "estimated_metric_value": 1.0,
+        "metric_unit": "tablespoon",
+        "confidence_score": 0.9,
+        "source_timestamp_seconds": 10.319,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "दो मीडियम साइज है टुकड़ा टुकड़ा प्याज",
+        "standard_name": "Onion",
+        "estimated_metric_value": 2.0,
+        "metric_unit": "medium-sized",
+        "confidence_score": 0.9,
+        "source_timestamp_seconds": 16.6,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "दो मीडियम साइज टुकड़ा टुकड़ा टमाटर",
+        "standard_name": "Tomato",
+        "estimated_metric_value": 2.0,
+        "metric_unit": "medium-sized",
+        "confidence_score": 0.9,
+        "source_timestamp_seconds": 16.6,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "नमक बहुत जरूरी",
+        "standard_name": "Salt",
+        "estimated_metric_value": 0.0,
+        "metric_unit": "N/A",
+        "confidence_score": 0.9,
+        "source_timestamp_seconds": 20.68,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "चुटकी भर हल्दी",
+        "standard_name": "Turmeric",
+        "estimated_metric_value": 0.0,
+        "metric_unit": "N/A",
+        "confidence_score": 0.8,
+        "source_timestamp_seconds": 23.11,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "एक चम्मच मिर्ची पाउडर",
+        "standard_name": "Red Chili Powder",
+        "estimated_metric_value": 1.0,
+        "metric_unit": "teaspoon",
+        "confidence_score": 0.9,
+        "source_timestamp_seconds": 23.11,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "मिर्ची",
+        "standard_name": "Green Chili",
+        "estimated_metric_value": 1.0,
+        "metric_unit": "N/A",
+        "confidence_score": 0.8,
+        "source_timestamp_seconds": 29.059,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "अदरक का कोटला पेस्ट्री एक चम्मच",
+        "standard_name": "Ginger Paste",
+        "estimated_metric_value": 1.0,
+        "metric_unit": "tablespoon",
+        "confidence_score": 0.9,
+        "source_timestamp_seconds": 29.059,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "चीज गरम मसाला डालने का नहीं",
+        "standard_name": "Garam Masala",
+        "estimated_metric_value": 0.0,
+        "metric_unit": "N/A",
+        "confidence_score": 0.7,
+        "source_timestamp_seconds": 37.18,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "इसमें डालने का पाव भाजी मसाला",
+        "standard_name": "Pav Bhaji Masala",
+        "estimated_metric_value": 1.0,
+        "metric_unit": "teaspoon",
+        "confidence_score": 0.9,
+        "source_timestamp_seconds": 37.18,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "एक कप चना, चना नहीं तो पनीर को तगड़ा तगड़ा करके डालने का",
+        "standard_name": "Paneer",
+        "estimated_metric_value": 1.0,
+        "metric_unit": "cup",
+        "confidence_score": 0.9,
+        "source_timestamp_seconds": 37.18,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      },
+      {
+        "raw_colloquial_phrase": "धनिया को छोड़ने का नहीं",
+        "standard_name": "Coriander",
+        "estimated_metric_value": 0.0,
+        "metric_unit": "N/A",
+        "confidence_score": 0.8,
+        "source_timestamp_seconds": 37.18,
+        "visual_evidence_frame_key": "N/A",
+        "visual_evidence_frame_url": null
+      }
+    ],
+    "steps": [
+      {
+        "step_number": 1,
+        "title": "Heat oil and butter",
+        "instruction_text": "Heat oil and butter in a pan. Add cumin seeds and gram flour. Mix well.",
+        "start_timestamp": 10.319,
+        "end_timestamp": 14.76,
+        "checkpoints": []
+      },
+      {
+        "step_number": 2,
+        "title": "Add onions and tomatoes",
+        "instruction_text": "Add chopped onions and tomatoes. Cook for 2-3 minutes.",
+        "start_timestamp": 16.6,
+        "end_timestamp": 20.67,
+        "checkpoints": []
+      },
+      {
+        "step_number": 3,
+        "title": "Add salt, turmeric, and red chili powder",
+        "instruction_text": "Add salt, turmeric, and red chili powder. Mix well.",
+        "start_timestamp": 20.68,
+        "end_timestamp": 22.43,
+        "checkpoints": []
+      },
+      {
+        "step_number": 4,
+        "title": "Add green chili and ginger paste",
+        "instruction_text": "Add green chili and ginger paste. Cook for 3-4 minutes.",
+        "start_timestamp": 29.059,
+        "end_timestamp": 33.86,
+        "checkpoints": []
+      },
+      {
+        "step_number": 5,
+        "title": "Add pav bhaji masala and paneer",
+        "instruction_text": "Add pav bhaji masala and paneer. Mix well.",
+        "start_timestamp": 37.18,
+        "end_timestamp": 41.34,
+        "checkpoints": []
+      },
+      {
+        "step_number": 6,
+        "title": "Add coriander and mix well",
+        "instruction_text": "Add coriander and mix well. Cook for 6-7 minutes.",
+        "start_timestamp": 41.38,
+        "end_timestamp": 47.74,
+        "checkpoints": []
+      }
+    ],
+    "raw_transcript_comparison": [
+      {
+        "timestamp_seconds": 10.319,
+        "raw_text": "देखो अभी पान में थोड़ा तेल है, थोड़ा बटर, 1/2 चम्मच साबूत जीरा और एक चम्मच बेसन।",
+        "normalized_instruction": "Heat oil and butter in a pan. Add cumin seeds and gram flour. Mix well."
+      },
+      {
+        "timestamp_seconds": 16.6,
+        "raw_text": "अभी देखो दो मीडियम साइज है टुकड़ा टुकड़ा प्याज और दो मीडियम साइज टुकड़ा टुकड़ा टमाटर।",
+        "normalized_instruction": "Add chopped onions and tomatoes. Cook for 2-3 minutes."
+      },
+      {
+        "timestamp_seconds": 20.68,
+        "raw_text": "और हाँ टमाटर के बाद नमक बहुत जरूरी।",
+        "normalized_instruction": "Add salt, turmeric, and red chili powder. Mix well."
+      },
+      {
+        "timestamp_seconds": 29.059,
+        "raw_text": "अभी देखो इसमें मिर्ची और अदरक का कोटला पेस्ट्री एक चम्मच, ये सबको 3-4 मिनट तक अच्छे से पकाने का।",
+        "normalized_instruction": "Add green chili and ginger paste. Cook for 3-4 minutes."
+      },
+      {
+        "timestamp_seconds": 37.18,
+        "raw_text": "अभी देखो मैं चीज गरम मसाला डालने का नहीं, इसमें डालने का पाव भाजी मसाला।",
+        "normalized_instruction": "Add pav bhaji masala and paneer. Mix well."
+      },
+      {
+        "timestamp_seconds": 41.38,
+        "raw_text": "अभी देखो इसमें एक कप चना, चना नहीं तो पनीर को तगड़ा तगड़ा करके डालने का, पर हाँ, धनिया को छोड़ने का नहीं, उसको पैकेज मारने का।",
+        "normalized_instruction": "Add coriander and mix well. Cook for 6-7 minutes."
+      }
+    ]
+  },
+  "raw_transcript": [
+    {
+      "start": 0.119,
+      "end": 1.419,
+      "text": "आज का रेसिपी पनीर भुर्जी।"
+    },
+    {
+      "start": 1.48,
+      "end": 2.7,
+      "text": "लगता है ना अंडा भुर्जी जैसा।"
+    },
+    {
+      "start": 2.72,
+      "end": 4.849,
+      "text": "अ इसको बनाएगा ना अंडा बिंडा सब भूल जाएगा।"
+    },
+    {
+      "start": 4.92,
+      "end": 6.159,
+      "text": "सच्ची बता रहा है, बहुत टेस्टी।"
+    },
+    {
+      "start": 6.199,
+      "end": 8.649,
+      "text": "और हाँ अभी टमाटर महंगा है, जब सस्ता होगा ना तब बनाने का।"
+    },
+    {
+      "start": 8.72,
+      "end": 9.279,
+      "text": "अभी सेव कर लो।"
+    },
+    {
+      "start": 9.359,
+      "end": 10.239,
+      "text": "और अच्छा लगे तो बनाओ।"
+    },
+    {
+      "start": 10.319,
+      "end": 14.76,
+      "text": "देखो अभी पान में थोड़ा तेल है, थोड़ा बटर, 1/2 चम्मच साबूत जीरा और एक चम्मच बेसन।"
+    },
+    {
+      "start": 14.8,
+      "end": 16.53,
+      "text": "ये सबको 1/2 एक मिनट अच्छे से मिलाने का।"
+    },
+    {
+      "start": 16.6,
+      "end": 20.67,
+      "text": "अभी देखो दो मीडियम साइज है टुकड़ा टुकड़ा प्याज और दो मीडियम साइज टुकड़ा टुकड़ा टमाटर।"
+    },
+    {
+      "start": 20.68,
+      "end": 22.43,
+      "text": "और हाँ टमाटर के बाद नमक बहुत जरूरी।"
+    },
+    {
+      "start": 22.52,
+      "end": 23.04,
+      "text": "बोलने का नहीं।"
+    },
+    {
+      "start": 23.11,
+      "end": 25.44,
+      "text": "इसमें चुटकी भर हल्दी और एक चम्मच मिर्ची पाउडर।"
+    },
+    {
+      "start": 25.52,
+      "end": 27.309,
+      "text": "अभी ये सबको अच्छे से सौद करने का।"
+    },
+    {
+      "start": 27.319,
+      "end": 28.95,
+      "text": "मतलब दो से तीन मिनट तक पकानी।"
+    },
+    {
+      "start": 29.059,
+      "end": 33.86,
+      "text": "अभी देखो इसमें मिर्ची और अदरक का कोटला पेस्ट्री एक चम्मच, ये सबको 3-4 मिनट तक अच्छे से पकाने का।"
+    },
+    {
+      "start": 33.979,
+      "end": 37.099,
+      "text": "अभी देखो मैं चीज गरम मसाला डालने का नहीं, इसमें डालने का पाव भाजी मसाला।"
+    },
+    {
+      "start": 37.18,
+      "end": 41.34,
+      "text": "और इसमें एक कप चना, चना नहीं तो पनीर को तगड़ा तगड़ा करके डालने का, पर हाँ, धनिया को छोड़ने का नहीं,"
+    },
+    {
+      "start": 41.38,
+      "end": 42.34,
+      "text": "उसको पैकेज मारने का।"
+    },
+    {
+      "start": 42.5,
+      "end": 47.74,
+      "text": "ऐसा थोड़ा थोड़ा पानी डाल के ये सबको अच्छे से 6-7 मिनट तक पकाने का, अच्छे से मिक्स करने का और सूखा रखने का नहीं,"
+    },
+    {
+      "start": 47.819,
+      "end": 48.86,
+      "text": "थोड़ा गीला होना मनता है।"
+    },
+    {
+      "start": 49.06,
+      "end": 49.639,
+      "text": "अच्छा लगता है ना।"
+    },
+    {
+      "start": 49.72,
+      "end": 54.58,
+      "text": "आइयो फिर क्या रेडी बना के खाओ, धनिया, भैया जून भी गया और जुलाई भी खत्म होने वाला है।"
+    },
+    {
+      "start": 54.63,
+      "end": 55.529,
+      "text": "तू स्कूल कब जाएगा?"
+    },
+    {
+      "start": 55.54,
+      "end": 57.139,
+      "text": "भैया मेरा पने का मन नहीं है।"
+    },
+    {
+      "start": 57.22,
+      "end": 58.099,
+      "text": "हाँ तो ठीक है ना मत प।"
+    },
+    {
+      "start": 58.139,
+      "end": 59.639,
+      "text": "कल से हर महीने मेरे को ₹20,000 लाके दे दे।"
+    }
+  ],
+  "agent_logs": [
+    {
+      "at": "2026-12-19T19:03:00.689434Z",
+      "tool": "get_timestamped_transcript",
+      "detail": "27 segments"
+    }
+  ],
+  "error": null,
+  "created_at": "2026-12-19T19:01:58.295733Z",
+  "updated_at": "2026-12-19T19:03:49.716524Z",
+  "video_url": "https://andaaz-se-winterhacks.s3.amazonaws.com/raw/07cc9306-b8a4-4e68-91e5-d8c9a013d72f.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIASJDSAXMD6CSASHZ2%2F20261219%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261219T190351Z&X-Amz-Expires=900&X-Amz-SignedHeaders=host&X-Amz-Signature=59dbf6c79b2397ef5e26c17d825e95bc52f95cdd533b472616563751608cccaf"
+}

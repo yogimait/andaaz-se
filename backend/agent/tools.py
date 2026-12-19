@@ -6,6 +6,7 @@ import base64
 import json
 import os
 import tempfile
+import threading
 from pathlib import Path
 from typing import Any, Literal
 
@@ -60,6 +61,7 @@ def create_agent_tools(
     agent_logs: list[AgentLog],
 ) -> list[Any]:
     """Create the 3 job-scoped Strands tools and record every invocation in `agent_logs`."""
+    extract_lock = threading.Lock()
 
     @tool
     def get_timestamped_transcript() -> list[dict[str, Any]]:
@@ -103,13 +105,14 @@ def create_agent_tools(
         normalized_direction: Literal["past", "future", "vague"] = (
             direction if direction in ("past", "future", "vague") else "vague"
         )
-        frame_refs = ffmpeg_service.extract_window_frames(
-            job_id=job_id,
-            video_path=video_path,
-            center_seconds=center_seconds,
-            direction=normalized_direction,
-            count=count,
-        )
+        with extract_lock:
+            frame_refs = ffmpeg_service.extract_window_frames(
+                job_id=job_id,
+                video_path=video_path,
+                center_seconds=center_seconds,
+                direction=normalized_direction,
+                count=count,
+            )
         agent_logs.append(
             AgentLog(
                 tool="extract_window_frames",
@@ -181,7 +184,7 @@ def create_agent_tools(
             model=model_id,
             messages=[{"role": "user", "content": content}],
             temperature=0.2,
-            max_tokens=600,
+            max_tokens=1024,
         )
         result_text = response.choices[0].message.content or json.dumps(
             {"action_found": False, "visible_clarity": "obscured"}
