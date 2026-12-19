@@ -92,16 +92,7 @@ export default function RecipeStudioPage() {
   const recipe = job?.recipe ?? null;
 
   return (
-    <AppShell
-      activeNav="studio"
-      activeJobId={jobId}
-      activeJobStatus={job?.status}
-      telemetryNote={
-        job?.status === "COMPLETED"
-          ? "Fresh presigned video & keyframe URLs active."
-          : "Polling GET /api/jobs/{job_id} every 3s..."
-      }
-    >
+    <AppShell activeNav="studio" activeJobId={jobId}>
       <div className="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
         {/* Contextual Recipe Header */}
         <header className="flex flex-col gap-gutter-md pb-gutter-md border-b border-outline-variant">
