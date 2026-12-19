@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     aws_region: str = "us-east-1"
     s3_bucket: str = "andaaz-se-media"
     bedrock_model_id: str = "us.amazon.nova-pro-v1:0"
+    nova_api_key: str = ""
+    nova_model_id: str = "nova-pro-v1"
 
     frontend_origins: str = "http://localhost:3000"
     max_upload_mb: int = 100

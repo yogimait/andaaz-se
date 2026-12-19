@@ -5,3 +5,6 @@ boto3>=1.35
 python-dotenv>=1.0
 pytest>=8.3
 httpx>=0.28
+strands-agents
+strands-amazon-nova
+openai
