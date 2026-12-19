@@ -100,7 +100,7 @@ sequenceDiagram
 | --- | --- | --- |
 | `AWS_REGION` | `us-east-1` | boto3 region |
 | `S3_BUCKET` | `andaaz-se-media` | Media and job artifacts |
-| `BEDROCK_MODEL_ID` | `amazon.nova-pro-v1:0` | Vision model |
+| `BEDROCK_MODEL_ID` | `us.amazon.nova-pro-v1:0` | Vision model (us-east-1 cross-region inference profile) |
 | `FRONTEND_ORIGINS` | `http://localhost:3000` | Comma-separated CORS allowlist |
 | `MAX_UPLOAD_MB` | `100` | Upload cap enforced at presign |
 | `PRESIGN_EXPIRES_SECONDS` | `900` | PUT/GET URL lifetime |

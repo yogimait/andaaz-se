@@ -66,7 +66,7 @@ sequenceDiagram
 
 ## Agent tool loop
 
-The orchestrator (Strands, model `amazon.nova-pro-v1:0`) runs three tools:
+The orchestrator (Strands, model `us.amazon.nova-pro-v1:0`) runs three tools:
 
 | Tool | Input | Output |
 | --- | --- | --- |
