@@ -26,3 +26,6 @@ Thumbs.db
 
 # Temp media used for local pipeline testing
 backend/tmp/
+
+# TypeScript build cache
+*.tsbuildinfo
