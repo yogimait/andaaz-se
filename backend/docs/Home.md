@@ -21,6 +21,7 @@ The pipeline therefore has to pair speech with nearby frames, then estimate quan
 | [[Architecture]] | Components, request flow, deployment, configuration, error strategy |
 | [[API]] | Frozen REST contract: envelope, endpoints, stages, error codes |
 | [[Integration-Contracts]] | Module signatures between lanes: S3, Transcribe, FFmpeg, agent, pipeline, job store |
+| [[Handoff]] | Status and exact remaining work per lane: Gauru, Udi, Shanky, Yogi; checklists and checks |
 | [[Data-Model]] | S3 layout, job status document, `AndaazRecipe` schema, invariants |
 | [[Pipeline]] | Stage machine, sequence, timings, failure and timeout handling |
 | [[Testing]] | Test commands, smoke matrix, definition of done |
