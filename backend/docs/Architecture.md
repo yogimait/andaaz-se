@@ -124,7 +124,7 @@ Codes and payload shapes are in [[API]]. Failure paths and timeouts are in [[Pip
 ## Security posture
 
 - No long-lived AWS keys in the browser or the repo; presigned URLs only.
-- IAM role scoped to the single bucket and the two services used: `s3:PutObject/GetObject`, `transcribe:StartTranscriptionJob/GetTranscriptionJob`, `bedrock:InvokeModel`. Owned by Gauru, reviewed once.
+- IAM role scoped to the single bucket and the two services used: `s3:PutObject/GetObject/ListBucket` (ListBucket lets HeadObject/GetObject return 404 instead of 403 for missing keys), `transcribe:StartTranscriptionJob/GetTranscriptionJob`, `bedrock:InvokeModel`. Owned by Gauru, reviewed once.
 - Upload key is derived server-side (`raw/{job_id}.mp4|mov` from `content_type`), so a client cannot address another job's object.
 - CORS restricted to the configured origins; no wildcard in production.
 - Upload size capped before the presign is issued.

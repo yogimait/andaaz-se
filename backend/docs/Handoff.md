@@ -96,7 +96,7 @@ class FFmpegFailed(Exception): ...
 | --- | --- |
 | Region | `us-east-1` |
 | S3 bucket | one bucket; CORS allows frontend origins, methods PUT/GET/POST, headers `*`, expose `ETag` |
-| IAM role | `s3:PutObject/GetObject` on the bucket, `transcribe:StartTranscriptionJob/GetTranscriptionJob`, `bedrock:InvokeModel` on `amazon.nova-*` |
+| IAM role | `s3:PutObject/GetObject` on `bucket/*`, `s3:ListBucket` on `bucket` (required so missing keys return 404, not 403), `transcribe:StartTranscriptionJob/GetTranscriptionJob`, `bedrock:InvokeModel` on `amazon.nova-*` |
 | Deploy | ECS Express or App Runner; public HTTPS URL |
 | Env in deploy | `USE_STUBS=false`, `S3_BUCKET`, `AWS_REGION=us-east-1`, `FRONTEND_ORIGINS=<amplify-url>`, keep other defaults |
 
