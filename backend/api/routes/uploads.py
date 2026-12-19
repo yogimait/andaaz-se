@@ -30,7 +30,7 @@ async def presign(body: PresignRequest):
     job_store.create(job_id, key)
 
     if settings.use_stubs:
-        upload_url = f"/api/dev/uploads/{job_id}"
+        upload_url = media.dev_upload_url(job_id)
     else:
         from services import s3_service
 

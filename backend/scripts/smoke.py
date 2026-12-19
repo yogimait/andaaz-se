@@ -19,6 +19,10 @@ PASSED: list[str] = []
 FAILED: list[str] = []
 
 
+def resolve(base: str, url: str) -> str:
+    return url if url.startswith("http") else f"{base}{url}"
+
+
 def request(method: str, url: str, json_body: dict | None = None, raw: bytes | None = None):
     data = None
     headers = {}
@@ -127,7 +131,7 @@ def main() -> int:
     status, body, _ = request("POST", f"{base}/api/jobs/{job_id}/process")
     check("process without upload 404", envelope_error(status, body, "MEDIA_NOT_FOUND"), str(body))
 
-    status, body, _ = request("PUT", f"{base}{presign['upload_url']}", raw=b"smoke-video-bytes")
+    status, body, _ = request("PUT", resolve(base, presign["upload_url"]), raw=b"smoke-video-bytes")
     check("stub upload accepted", status == 200 and envelope_ok(status, body), str(body))
 
     status, body, _ = request("POST", f"{base}/api/jobs/{job_id}/process")
@@ -158,12 +162,12 @@ def main() -> int:
     ], str(job and job.get("stage_logs")))
 
     video_url = job.get("video_url") or ""
-    status, _, headers = request("GET", f"{base}{video_url}")
+    status, _, headers = request("GET", resolve(base, video_url))
     check("video URL resolves", status == 200 and headers.get("Content-Type", "").startswith("video/"), video_url)
 
     ingredient = job["recipe"]["ingredients"][0]
     frame_url = ingredient.get("visual_evidence_frame_url") or ""
-    status, _, headers = request("GET", f"{base}{frame_url}")
+    status, _, headers = request("GET", resolve(base, frame_url))
     check(
         "frame URL resolves as jpeg",
         status == 200 and headers.get("Content-Type") == "image/jpeg",
@@ -182,7 +186,7 @@ def main() -> int:
     samples = body.get("data", [])
     check("samples 200 envelope", status == 200 and envelope_ok(status, body), str(body))
     check("two completed samples", len(samples) == 2 and all(s["status"] == "COMPLETED" for s in samples))
-    status, _, headers = request("GET", f"{base}{samples[0]['thumbnail_url']}")
+    status, _, headers = request("GET", resolve(base, samples[0]["thumbnail_url"]))
     check("sample thumbnail resolves", status == 200 and headers.get("Content-Type") == "image/jpeg")
 
     status, body, _ = request("GET", f"{base}/api/jobs/sample-gajar-halwa")
@@ -197,7 +201,7 @@ def main() -> int:
     citations = body.get("data", {}).get("citations", [])
     check("answer has a citation", bool(body.get("data", {}).get("answer")) and len(citations) >= 1)
     if citations:
-        status, _, _ = request("GET", f"{base}{citations[0]['frame_url']}")
+        status, _, _ = request("GET", resolve(base, citations[0]["frame_url"]))
         check("citation frame resolves", status == 200)
 
     status, body, _ = request("POST", f"{base}/api/uploads/presign", {

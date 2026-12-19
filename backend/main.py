@@ -17,6 +17,7 @@ from api.routes import dev, health, jobs, qa, samples, uploads
 from config import Settings, get_settings
 from core.errors import STATUS_TO_CODE, AppError
 from core.response import fail
+from services import media
 
 logger = logging.getLogger("andaaz")
 
@@ -45,6 +46,11 @@ async def handle_unexpected(request: Request, exc: Exception):
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     app = FastAPI(title=settings.app_name, version=settings.version)
+
+    @app.middleware("http")
+    async def capture_base_url(request: Request, call_next):
+        media.set_request_base_url(str(request.base_url))
+        return await call_next(request)
 
     app.add_middleware(
         CORSMiddleware,
