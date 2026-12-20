@@ -29,3 +29,6 @@ backend/tmp/
 
 # TypeScript build cache
 *.tsbuildinfo
+
+# Local scratch uploads when the server is started from the repo root
+tmp/
