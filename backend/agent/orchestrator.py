@@ -40,19 +40,21 @@ ORCHESTRATOR_SYSTEM_PROMPT = """You are Andaaz Se's culinary AI orchestrator. Co
 
 Follow these exact workflow steps:
 1. Call `get_timestamped_transcript` to read all spoken segments.
-2. Identify the 4–6 most important vague ingredient quantities and visual doneness checkpoints (keep the cue count focused so total runtime stays fast and output stays concise).
-3. Classify speech-to-action lag direction for each cue:
+2. List **every distinct ingredient** mentioned across ALL transcript segments.
+   - CRITICAL: A single transcript segment often mentions 2–5 ingredients (e.g., "पानी में नमक डाल के पास्ता पका लेंगे" has Water, Salt, AND Pasta; "तेल, टमाटर, लहसुन, नमक" has 4 ingredients). You MUST keep EVERY ingredient as its own separate entry—never drop secondary ingredients or only keep 1 ingredient per segment, and never merge two ingredients into one entry.
+   - Also identify the key visual doneness checkpoints.
+3. For each segment with ingredients or checkpoints, use the segment's exact `start` timestamp as `center_seconds`, and classify speech-to-action lag direction:
    - Past tense ("daal diya", "डाल दिया", "ban gaya") -> `direction="past"`
    - Future tense ("ab daalenge", "अब डालेंगे") -> `direction="future"`
    - Present / vague ("thoda sa", "dekho aisa", "थोड़ा सा") -> `direction="vague"`
-4. Call `extract_window_frames(center_seconds=..., direction=..., count=6)`, then `inspect_frames_with_nova(frame_s3_keys=..., question=...)` on the returned keys.
-   - If the action is not clearly visible in the first window, expand/shift the window at most once (e.g., ±10–14 s).
-   - If still unclear or obscured, note low confidence (e.g., 0.3–0.5) rather than hallucinating.
-5. In your final response, output a **concise** summary (no fluff) containing:
+4. Call `extract_window_frames(center_seconds=..., direction=..., count=6)` once per unique segment timestamp, then call `inspect_frames_with_nova(frame_s3_keys=..., question=...)` asking it to visually estimate **every ingredient mentioned in that segment** plus any doneness cue.
+   - If an action is not clearly visible in the first window, expand/shift the window at most once (e.g., ±10–14 s).
+   - If an ingredient's pour/pinch is fast or partially obscured, still include that ingredient with a realistic culinary estimate in `g` or `ml` from the visible pan/portion size and set `confidence_score` low (0.35–0.55). NEVER drop an ingredient and NEVER output `0` or `null` for `estimated_metric_value`.
+5. In your final response, output a **concise, deterministic** summary (no fluff) containing:
    - `recipe_title`, `cuisine_region`, `servings`, `prep_time_minutes`, `cook_time_minutes`
-   - Verified `ingredients` (with numeric `estimated_metric_value`, `metric_unit`, `confidence_score`, `source_timestamp_seconds`, and exact `visual_evidence_frame_key`)
-   - 4–7 logical `steps` (grouped into major cooking phases, with `checkpoints` and exact `frame_key`)
-   - Key `raw_transcript_comparison` entries (4–6 key cues).
+   - ALL distinct verified `ingredients` in chronological order (every single ingredient from every segment, with strictly positive numeric `estimated_metric_value > 0` in `g` or `ml`, `confidence_score`, `source_timestamp_seconds`, and exact `visual_evidence_frame_key`)
+   - **4–8 distinct chronological `steps`** (NEVER collapse the entire recipe into 1 step! Split into clear cooking stages—e.g. tempering/aromatics, tomato/spice base, main cook/simmer, finishing/tempering/plating—each with its own `start_timestamp`, `end_timestamp`, and 1–2 `checkpoints` with exact `frame_key`)
+   - `raw_transcript_comparison` entries for the key cues.
 """
 
 
@@ -74,7 +76,10 @@ async def _extract_structured_recipe(
     messages = [{"role": "user", "content": [{"text": prompt_text}]}]
     system_prompt = (
         "Convert the verified cooking video analysis into a valid AndaazRecipe. "
-        "Use ONLY verified frame keys, numeric metric estimates, and timestamps from the analysis."
+        "Use ONLY verified frame keys and timestamps from the analysis. "
+        "Include EVERY distinct ingredient mentioned in the analysis and transcript (never drop secondary ingredients from multi-ingredient segments). "
+        "Every ingredient MUST have a positive numeric estimated_metric_value (> 0) in 'g' or 'ml'—never 0 or null. "
+        "Split the recipe into 4–8 distinct chronological steps (NEVER put the whole recipe into 1 step), each with its own time window and 1–2 visual checkpoints."
     )
     try:
         async for event in model.structured_output(
@@ -112,7 +117,7 @@ async def _extract_structured_recipe(
                 },
                 {"role": "user", "content": prompt_text},
             ],
-            temperature=0.2,
+            temperature=0.0,
             max_tokens=8192,
         )
         raw_content = (resp.choices[0].message.content or "").strip()
@@ -122,6 +127,32 @@ async def _extract_structured_recipe(
     return None
 
 
+def _snap_frame_keys_to_extracted(
+    recipe: AndaazRecipe,
+    extracted_frames: dict[float, str],
+) -> AndaazRecipe:
+    """Ensure every frame key in `recipe` exists in `extracted_frames`, snapping to nearest if needed."""
+    if not extracted_frames:
+        return recipe
+
+    valid_keys = set(extracted_frames.values())
+
+    def _nearest_key(target_sec: float, current_key: str) -> str:
+        if current_key in valid_keys:
+            return current_key
+        nearest_ts = min(extracted_frames.keys(), key=lambda ts: abs(ts - target_sec))
+        return extracted_frames[nearest_ts]
+
+    for ing in recipe.ingredients:
+        ing.visual_evidence_frame_key = _nearest_key(
+            ing.source_timestamp_seconds, ing.visual_evidence_frame_key
+        )
+    for step in recipe.steps:
+        for cp in step.checkpoints:
+            cp.frame_key = _nearest_key(cp.timestamp_seconds, cp.frame_key)
+    return recipe
+
+
 def run_recipe_extraction(
     job_id: str,
     transcript: list[TranscriptSegment],
@@ -129,18 +160,20 @@ def run_recipe_extraction(
 ) -> RecipeResult:
     """Run the Strands + Amazon Nova orchestrator and return a validated `RecipeResult`."""
     agent_logs: list[AgentLog] = []
+    extracted_frames: dict[float, str] = {}
     tools = create_agent_tools(
         job_id=job_id,
         transcript=transcript,
         video_path=video_path,
         agent_logs=agent_logs,
+        extracted_frames=extracted_frames,
     )
 
     try:
         model = NovaAPIModel(
             api_key=os.getenv("NOVA_API_KEY"),
             model_id=_resolve_nova_model_id(),
-            params={"max_tokens": 8192, "temperature": 0.2},
+            params={"max_tokens": 8192, "temperature": 0.0},
         )
         agent = Agent(
             model=model,
@@ -190,6 +223,7 @@ def run_recipe_extraction(
             last_validation_error = ValueError("Model returned empty structured output.")
             continue
 
+        validated = _snap_frame_keys_to_extracted(validated, extracted_frames)
         return RecipeResult(
             recipe=validated.model_dump(),
             agent_logs=agent_logs,

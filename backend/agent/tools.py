@@ -59,6 +59,7 @@ def create_agent_tools(
     transcript: list[TranscriptSegment],
     video_path: Path,
     agent_logs: list[AgentLog],
+    extracted_frames: dict[float, str] | None = None,
 ) -> list[Any]:
     """Create the 3 job-scoped Strands tools and record every invocation in `agent_logs`."""
     extract_lock = threading.Lock()
@@ -113,6 +114,9 @@ def create_agent_tools(
                 direction=normalized_direction,
                 count=count,
             )
+        if extracted_frames is not None:
+            for ref in frame_refs:
+                extracted_frames[float(ref.timestamp_seconds)] = ref.key
         agent_logs.append(
             AgentLog(
                 tool="extract_window_frames",
@@ -161,7 +165,7 @@ def create_agent_tools(
             f"Question: {question}\n"
             "Inspect the labeled frames above and identify:\n"
             "(a) the exact peak-action frame key & timestamp,\n"
-            '(b) concrete estimated metric quantity for any vague Indian cooking cues ("thoda sa", "itna", "andaze se", "चुटकी भर", "थोड़ा सा"),\n'
+            '(b) concrete estimated metric quantity in grams ("g") or milliliters ("ml") by visually judging the pan, pot, bowl, spoon, ladle, or portion size—even when the cook did NOT state a measurement in speech (e.g., for vague cues like "thoda sa", "itna", "andaze se", "चुटकी भर", "थोड़ा सा", or unmeasured pours). NEVER return 0 or null when the ingredient or dish is visible; give your best visual culinary estimate and lower confidence_score (0.35–0.6) if partially obscured,\n'
             "(c) observable visual doneness cues (color, texture, oil separation, thickness), and\n"
             "(d) whether the action was clearly visible or obscured.\n\n"
             "Return ONLY valid JSON:\n"
@@ -170,20 +174,20 @@ def create_agent_tools(
             '  "visible_clarity": "clear" | "obscured",\n'
             '  "best_frame_key": "<exact frame key where action/visual state is clearest>",\n'
             '  "best_timestamp_sec": <float timestamp>,\n'
-            '  "estimated_metric_value": <float number or null>,\n'
-            '  "metric_unit": "<\'g\', \'ml\', or null>",\n'
+            '  "estimated_metric_value": <positive float > 0>,\n'
+            '  "metric_unit": "g" | "ml",\n'
             '  "confidence_score": <float between 0.0 and 1.0>,\n'
             '  "visual_state": "<concise description of colour, texture, oil separation, or thickness>",\n'
             '  "reasoning": "<1-sentence visual justification>"\n'
             "}\n"
-            'If the action is NOT visible in any frame, set "action_found": false and "visible_clarity": "obscured".'
+            'If the action is NOT visible in any frame, set "action_found": false and "visible_clarity": "obscured", but still provide a reasonable positive visual estimate from the pan/portion if the ingredient is part of the dish.'
         )
         content.append({"type": "text", "text": prompt})
 
         response = nova_client.chat.completions.create(
             model=model_id,
             messages=[{"role": "user", "content": content}],
-            temperature=0.2,
+            temperature=0.0,
             max_tokens=1024,
         )
         result_text = response.choices[0].message.content or json.dumps(

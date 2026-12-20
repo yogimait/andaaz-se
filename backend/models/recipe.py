@@ -16,7 +16,8 @@ class Ingredient(BaseModel):
         description="Standardized English ingredient name, e.g. 'salt' or 'ghee'"
     )
     estimated_metric_value: float = Field(
-        description="Concrete numeric estimate in metric_unit, e.g. 3.5 or 30.0"
+        gt=0.0,
+        description="Concrete positive numeric estimate in metric_unit (must be > 0), e.g. 3.5 or 30.0",
     )
     metric_unit: str = Field(
         description="Metric unit for estimated_metric_value, e.g. 'g' or 'ml'"
@@ -77,8 +78,11 @@ class AndaazRecipe(BaseModel):
     servings: int = Field(description="Estimated number of servings")
     prep_time_minutes: int = Field(description="Estimated preparation time in minutes")
     cook_time_minutes: int = Field(description="Estimated cooking time in minutes")
-    ingredients: list[Ingredient]
-    steps: list[RecipeStep]
+    ingredients: list[Ingredient] = Field(min_length=1)
+    steps: list[RecipeStep] = Field(
+        min_length=2,
+        description="Ordered chronological cooking steps (at least 2, typically 4-8 distinct stages)",
+    )
     raw_transcript_comparison: list[TranscriptComparison] = Field(
         default_factory=list,
         description="Side-by-side comparison of raw Hinglish utterances and normalized instructions",
