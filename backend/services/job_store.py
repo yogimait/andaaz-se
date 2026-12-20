@@ -46,7 +46,11 @@ class MemoryStore:
 
 
 class S3Store:
-    """Minimal JSON object I/O. Presigning and media helpers stay in s3_service."""
+    """Minimal JSON object I/O. Presigning and media helpers stay in s3_service.
+
+    Requires s3:ListBucket on the bucket: without it a missing key returns 403
+    AccessDenied, not NoSuchKey, and a normal miss looks like a permission error.
+    """
 
     def __init__(self) -> None:
         import boto3

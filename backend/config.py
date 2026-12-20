@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Export backend/.env into os.environ so boto3 picks up AWS_ACCESS_KEY_ID etc.
+# locally; real deployment env vars win (override=False).
+load_dotenv(override=False)
 
 
 class Settings(BaseSettings):
@@ -15,7 +20,9 @@ class Settings(BaseSettings):
 
     aws_region: str = "us-east-1"
     s3_bucket: str = "andaaz-se-media"
-    bedrock_model_id: str = "amazon.nova-pro-v1:0"
+    bedrock_model_id: str = "us.amazon.nova-pro-v1:0"
+    nova_api_key: str = ""
+    nova_model_id: str = "nova-pro-v1"
 
     frontend_origins: str = "http://localhost:3000"
     max_upload_mb: int = 100

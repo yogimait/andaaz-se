@@ -395,7 +395,7 @@ With `USE_STUBS=true` the backend serves equivalent responses, so the UI needs n
 | `GET /api/dev/media/{job_id}` | S3 presigned GET for the video |
 | `GET /api/dev/frames/{job_id}/{file}` | S3 presigned GET for a keyframe (returns a placeholder JPEG) |
 
-`STUB_STAGE_DELAY_SECONDS` controls how slowly the simulated pipeline advances (default 1 s per step, 0 in tests). In stub mode `video_url` is a dev path and `frame_url` values point at the placeholder; in real mode both are presigned S3 URLs with identical shapes.
+`STUB_STAGE_DELAY_SECONDS` controls how slowly the simulated pipeline advances (default 1 s per step, 0 in tests). In stub mode `upload_url`, `video_url`, `frame_url` and `thumbnail_url` are absolute URLs on the backend origin (`http://127.0.0.1:8000/api/dev/...`), built from the incoming request, so the browser uses them exactly as it uses presigned S3 URLs. The `/api/dev/*` paths are server-internal.
 
 ## Examples
 

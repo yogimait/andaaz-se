@@ -8,10 +8,27 @@ without AWS. See backend/docs/API.md, "Stub mode".
 from __future__ import annotations
 
 import base64
+from contextvars import ContextVar
 from pathlib import Path
 
 from config import get_settings
 from models.job import JobDocument
+
+# Set per request from Request.base_url so stub URLs are absolute, like S3's.
+_base_url: ContextVar[str] = ContextVar("base_url", default="")
+
+
+def set_request_base_url(url: str) -> None:
+    _base_url.set(url.rstrip("/"))
+
+
+def _absolute(path: str) -> str:
+    base = _base_url.get()
+    return f"{base}{path}" if base else path
+
+
+def dev_upload_url(job_id: str) -> str:
+    return _absolute(f"/api/dev/uploads/{job_id}")
 
 CONTENT_TYPES: dict[str, str] = {
     "video/mp4": ".mp4",
@@ -56,7 +73,7 @@ def source_exists(doc: JobDocument) -> bool:
 def video_url(doc: JobDocument) -> str | None:
     if get_settings().use_stubs:
         path = dev_upload_path(doc.job_id)
-        return f"/api/dev/media/{doc.job_id}" if path else None
+        return _absolute(f"/api/dev/media/{doc.job_id}") if path else None
     from services import s3_service
 
     return s3_service.presign_get(doc.s3_key) if doc.s3_key else None
@@ -66,7 +83,7 @@ def frame_url(job_id: str, frame_key: str) -> str | None:
     if not frame_key.startswith(f"frames/{job_id}/"):
         return None
     if get_settings().use_stubs:
-        return f"/api/dev/frames/{job_id}/{frame_key.rsplit('/', 1)[-1]}"
+        return _absolute(f"/api/dev/frames/{job_id}/{frame_key.rsplit('/', 1)[-1]}")
     from services import s3_service
 
     return s3_service.presign_get(frame_key)

@@ -56,6 +56,7 @@ def download_file(key: str, local_path: Path) -> Path: ...
 
 - Returns URLs or keys; never logs or returns credentials.
 - `object_exists` returns `False` on 404, raises on other S3 errors.
+- IAM needs `s3:ListBucket` on the bucket: without it S3 answers 403 instead of 404 for missing keys, and both `object_exists` and `job_store.S3Store` would mistake a normal miss for a permission error.
 - JSON persistence is **not** here; `job_store` owns it.
 
 ## `services/transcribe_service.py` — Gauru

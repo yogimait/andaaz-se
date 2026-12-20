@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
+import concurrent.futures
 import json
 import os
 from dataclasses import dataclass
+from typing import Coroutine, TypeVar
 
 from pydantic import BaseModel, Field
-from strands import Agent
 from strands_amazon_nova import NovaAPIModel
 
 from agent.tools import _resolve_nova_model_id
+
+_T = TypeVar("_T")
 
 
 class BedrockFailed(Exception):
@@ -52,6 +56,38 @@ class _QAAnswerModel(BaseModel):
     )
 
 
+def _run_coro(coro: Coroutine[object, object, _T]) -> _T:
+    """Run an async coroutine safely from either sync code or an active event loop."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(asyncio.run, coro).result()
+
+
+async def _invoke_qa_structured(
+    model: NovaAPIModel,
+    system_prompt: str,
+    question: str,
+) -> _QAAnswerModel | None:
+    messages = [{"role": "user", "content": [{"text": question}]}]
+    async for event in model.structured_output(
+        _QAAnswerModel,
+        messages,  # type: ignore[arg-type]
+        system_prompt=system_prompt,
+    ):
+        if "output" in event:
+            output = event["output"]
+            return (
+                output
+                if isinstance(output, _QAAnswerModel)
+                else _QAAnswerModel.model_validate(output)
+            )
+    return None
+
+
 def answer(job_id: str, recipe: dict, question: str) -> AnswerResult:
     """Answer a cooking question grounded strictly in `recipe` and its frame keys."""
     recipe_json = json.dumps(recipe, indent=2, ensure_ascii=False)
@@ -69,18 +105,11 @@ def answer(job_id: str, recipe: dict, question: str) -> AnswerResult:
         model = NovaAPIModel(
             api_key=os.getenv("NOVA_API_KEY"),
             model_id=_resolve_nova_model_id(),
-            params={"max_tokens": 500, "temperature": 0.3},
+            params={"max_tokens": 1024, "temperature": 0.3},
         )
-        agent = Agent(model=model, system_prompt=system_prompt)
-        result = agent(question, structured_output_model=_QAAnswerModel)
-        structured = getattr(result, "structured_output", None)
-        if structured is None:
+        parsed = _run_coro(_invoke_qa_structured(model, system_prompt, question))
+        if parsed is None:
             raise BedrockFailed("QA agent returned empty structured output.")
-        parsed = (
-            structured
-            if isinstance(structured, _QAAnswerModel)
-            else _QAAnswerModel.model_validate(structured)
-        )
     except BedrockFailed:
         raise
     except Exception as exc:  # noqa: BLE001

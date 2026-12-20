@@ -84,8 +84,8 @@ def test_full_stub_flow():
     assert job["progress"] == 100
     assert job["recipe"]["recipe_title"] == "Gajar ka Halwa"
     assert job["video_url"].endswith(f"/api/dev/media/{job_id}")
-    assert job["recipe"]["ingredients"][0]["visual_evidence_frame_url"].startswith(f"/api/dev/frames/{job_id}/")
-    assert job["recipe"]["steps"][0]["checkpoints"][0]["frame_url"].startswith(f"/api/dev/frames/{job_id}/")
+    assert job["recipe"]["ingredients"][0]["visual_evidence_frame_url"].startswith(f"http://testserver/api/dev/frames/{job_id}/")
+    assert job["recipe"]["steps"][0]["checkpoints"][0]["frame_url"].startswith(f"http://testserver/api/dev/frames/{job_id}/")
 
     video = client.get(f"/api/dev/media/{job_id}")
     assert video.status_code == 200
@@ -111,7 +111,7 @@ def test_samples_are_seeded_and_askable():
     assert len(samples) == 2
     assert {sample["job_id"] for sample in samples} == {"sample-gajar-halwa", "sample-masala-chai"}
     assert all(sample["status"] == "COMPLETED" for sample in samples)
-    assert all(sample["thumbnail_url"].startswith("/api/dev/frames/") for sample in samples)
+    assert all(sample["thumbnail_url"].startswith("http://testserver/api/dev/frames/") for sample in samples)
 
     job = client.get("/api/jobs/sample-gajar-halwa").json()["data"]
     assert job["status"] == "COMPLETED"
@@ -124,7 +124,7 @@ def test_samples_are_seeded_and_askable():
     assert answer.status_code == 200
     data = answer.json()["data"]
     assert data["answer"]
-    assert data["citations"][0]["frame_url"].startswith("/api/dev/frames/sample-gajar-halwa/")
+    assert data["citations"][0]["frame_url"].startswith("http://testserver/api/dev/frames/sample-gajar-halwa/")
 
 
 def test_ask_before_completion():
