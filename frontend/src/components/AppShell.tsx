@@ -18,7 +18,7 @@ export function AppShell({
 
   const studioHref = activeJobId
     ? `/recipe/${encodeURIComponent(activeJobId)}`
-    : "/recipe/sample-gajar-halwa";
+    : null;
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
@@ -72,19 +72,21 @@ export function AppShell({
             <span>Upload &amp; Samples</span>
           </Link>
 
-          <Link
-            href={studioHref}
-            className={
-              activeNav === "studio"
-                ? "flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-surface-container-lowest text-primary border border-outline-variant font-label text-label-lg"
-                : "flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label text-label-lg transition-colors duration-state-change"
-            }
-          >
-            <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
-              restaurant_menu
-            </span>
-            <span>Recipe Studio</span>
-          </Link>
+          {studioHref && (
+            <Link
+              href={studioHref}
+              className={
+                activeNav === "studio"
+                  ? "flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-surface-container-lowest text-primary border border-outline-variant font-label text-label-lg"
+                  : "flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label text-label-lg transition-colors duration-state-change"
+              }
+            >
+              <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
+                restaurant_menu
+              </span>
+              <span>Recipe Studio</span>
+            </Link>
+          )}
         </nav>
       </aside>
 

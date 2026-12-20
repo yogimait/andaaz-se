@@ -39,14 +39,11 @@ export function SampleCards() {
         <h2 className="font-headline text-headline-md text-on-surface">
           Instant 1-click demos
         </h2>
-        <span className="font-mono text-label-sm text-success">
-          GET /api/samples
-        </span>
       </div>
 
       {loading && (
         <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg text-body-sm text-on-surface-variant">
-          Loading pre-processed sample recipes...
+          Loading sample recipes...
         </div>
       )}
 
@@ -58,7 +55,7 @@ export function SampleCards() {
 
       {!loading && !error && samples.length === 0 && (
         <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg text-body-sm text-on-surface-variant">
-          No pre-baked samples available yet. Upload a clip on the left to test the pipeline.
+          No sample recipes yet. Upload a clip to get started.
         </div>
       )}
 
@@ -76,7 +73,7 @@ export function SampleCards() {
               />
             ) : null}
             <span className="font-mono text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-inverse-surface text-inverse-on-surface absolute bottom-3 left-3 tabular-nums">
-              {formatTimestamp(sample.duration_seconds)} · {sample.language}
+              {formatTimestamp(sample.duration_seconds)}
             </span>
           </div>
           <div className="p-gutter-md flex flex-col gap-gutter-sm">
@@ -90,7 +87,7 @@ export function SampleCards() {
             </header>
             <footer className="flex items-center justify-between pt-gutter-sm border-t border-outline-variant">
               <span className="font-mono text-label-sm text-success">
-                {sample.status}
+                Ready to explore
               </span>
               <Link
                 href={`/recipe/${encodeURIComponent(sample.job_id)}`}

@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Andaaz — Hinglish Video Recipe Generator",
   description:
-    "Turn Hinglish cooking videos into metric, visual recipes grounded by Amazon Transcribe, FFmpeg keyframes, and Bedrock Nova Pro.",
+    "Turn Hinglish cooking videos into metric, visual recipes with exact quantities and timestamped checkpoints.",
 };
 
 export default function RootLayout({

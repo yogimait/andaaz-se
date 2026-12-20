@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ApiError, askRecipe, formatTimestamp, type AskResponse } from "@/lib/api";
+import { askRecipe, formatTimestamp, type AskResponse } from "@/lib/api";
 
 interface AskDadiChatProps {
   jobId: string;
@@ -31,13 +31,16 @@ export function AskDadiChat({ jobId, onSeek }: AskDadiChatProps) {
       const response = await askRecipe(jobId, trimmed);
       setThread((prev) => [...prev, { question: trimmed, response }]);
     } catch (err) {
-      const msg =
-        err instanceof ApiError
-          ? `${err.code}: ${err.message}`
-          : err instanceof Error
-            ? err.message
-            : "Could not reach Q&A endpoint.";
-      setThread((prev) => [...prev, { question: trimmed, error: msg }]);
+      setThread((prev) => [
+        ...prev,
+        {
+          question: trimmed,
+          error:
+            err instanceof Error
+              ? err.message
+              : "Couldn’t get an answer right now. Please try again.",
+        },
+      ]);
     } finally {
       setSubmitting(false);
     }
@@ -54,15 +57,12 @@ export function AskDadiChat({ jobId, onSeek }: AskDadiChatProps) {
             Ask Dadi’s Video
           </h2>
         </div>
-        <span className="font-mono text-label-sm text-on-surface-variant">
-          POST /api/recipes/&#123;id&#125;/ask
-        </span>
       </header>
 
       <div className="flex flex-col gap-gutter-sm max-h-60 overflow-y-auto">
         {thread.length === 0 ? (
           <p className="text-body-sm text-on-surface-variant">
-            Ask a question grounded in this recipe’s frames and transcript (e.g., “Should I add milk now?”).
+            Ask anything about this recipe — answers come straight from the video’s cues and frames (e.g., “Should I add milk now?”).
           </p>
         ) : (
           thread.map((item, idx) => (

@@ -64,12 +64,10 @@ export default function RecipeStudioPage() {
       } catch (err) {
         if (cancelled) return;
         setLoading(false);
-        if (err instanceof ApiError) {
-          setError(`${err.code}: ${err.message}`);
-        } else if (err instanceof Error) {
+        if (err instanceof ApiError || err instanceof Error) {
           setError(err.message);
         } else {
-          setError("Could not load job.");
+          setError("Could not load recipe.");
         }
         if (timer) {
           clearInterval(timer);
@@ -108,7 +106,7 @@ export default function RecipeStudioPage() {
                 <span>All Videos</span>
               </Link>
               <span className="font-mono text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container">
-                {job?.status ?? "LOADING"}
+                {!job ? "Preparing" : job.status === "COMPLETED" ? "Ready" : job.status === "FAILED" ? "Not ready" : "Cooking"}
               </span>
             </div>
 
@@ -150,23 +148,25 @@ export default function RecipeStudioPage() {
           <div className="flex flex-wrap items-end justify-between gap-gutter-md">
             <div>
               <h1 className="font-headline text-headline-lg text-on-surface">
-                {recipe ? recipe.recipe_title : `Job ${jobId}`}
+                {recipe ? recipe.recipe_title : "Cooking your recipe…"}
               </h1>
               <p className="text-body-md text-on-surface-variant">
                 {recipe
                   ? `Cuisine: ${recipe.cuisine_region} · Servings: ${recipe.servings} · Prep: ${recipe.prep_time_minutes} min · Cook: ${recipe.cook_time_minutes} min`
-                  : "Waiting for structured AndaazRecipe output..."}
+                  : "Writing your step-by-step recipe with exact measurements…"}
               </p>
             </div>
-            <span className="font-mono text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-surface-variant text-on-surface-variant">
-              Bedrock Nova Pro Grounded
-            </span>
+            {recipe && (
+              <span className="font-mono text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-surface-variant text-on-surface-variant">
+                Video-grounded recipe
+              </span>
+            )}
           </div>
         </header>
 
         {loading && (
           <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-xl text-body-md text-on-surface-variant">
-            Loading job {jobId}...
+            Loading your recipe…
           </div>
         )}
 

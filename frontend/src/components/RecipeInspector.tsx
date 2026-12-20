@@ -242,11 +242,8 @@ export function RecipeInspector({
             <article className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
               <div className="flex items-center justify-between">
                 <h3 className="font-body text-title-md text-on-surface">
-                  Raw Amazon Transcribe
+                  Raw transcript
                 </h3>
-                <span className="font-mono text-label-sm text-on-surface-variant">
-                  hi-IN + en-US
-                </span>
               </div>
               {job.raw_transcript && job.raw_transcript.length > 0 ? (
                 <ul className="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
@@ -273,10 +270,10 @@ export function RecipeInspector({
             <article className="bg-surface-container-lowest border border-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
               <div className="flex items-center justify-between">
                 <h3 className="font-body text-title-md text-primary">
-                  Andaaz Se (Nova Pro Grounded)
+                  Andaaz Se recipe
                 </h3>
                 <span className="font-mono text-label-sm text-success">
-                  METRIC + LAG-SYNCED
+                  Metric + synced to video
                 </span>
               </div>
               {recipe.raw_transcript_comparison.length > 0 ? (
@@ -311,26 +308,6 @@ export function RecipeInspector({
               )}
             </article>
           </div>
-
-          {/* Agent Tool Trace */}
-          {job.agent_logs.length > 0 && (
-            <article className="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
-              <span className="font-mono text-label-sm text-on-surface-variant">
-                STRANDS AGENT TOOL TRACE
-              </span>
-              <ul className="flex flex-col gap-gutter-xs">
-                {job.agent_logs.map((log, idx) => (
-                  <li
-                    key={idx}
-                    className="font-mono text-mono-md text-on-surface flex flex-wrap gap-gutter-sm"
-                  >
-                    <span className="text-primary">{log.tool}</span>
-                    <span className="text-on-surface-variant">{log.detail}</span>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          )}
         </div>
       )}
     </div>

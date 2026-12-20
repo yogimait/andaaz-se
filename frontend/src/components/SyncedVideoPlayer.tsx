@@ -186,7 +186,7 @@ export function SyncedVideoPlayer({
           </button>
         </div>
         <span className="font-mono text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-surface-variant text-on-surface-variant tabular-nums">
-          {videoFailed ? "Frame Preview Mode" : "Synced Player"}
+          {videoFailed ? "Frame preview" : "Synced to video"}
         </span>
       </div>
 

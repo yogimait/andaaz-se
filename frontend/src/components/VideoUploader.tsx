@@ -2,16 +2,25 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { WaitCompanion } from "@/components/WaitCompanion";
 import {
-  ApiError,
   getJob,
   presignUpload,
   startJobProcess,
   uploadFileDirect,
   type JobDocument,
+  type JobStatus,
 } from "@/lib/api";
 
 const ALLOWED_TYPES = new Set(["video/mp4", "video/quicktime"]);
+
+const STATUS_COPY: Record<JobStatus, string> = {
+  QUEUED: "Getting ready",
+  TRANSCRIBING: "Listening to the cook",
+  ANALYZING_VIDEO: "Watching key moments",
+  COMPLETED: "Recipe ready",
+  FAILED: "Something went wrong",
+};
 
 export function VideoUploader() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -22,6 +31,7 @@ export function VideoUploader() {
   >("idle");
   const [uploadProgress, setUploadProgress] = useState(0);
   const [job, setJob] = useState<JobDocument | null>(null);
+  const [startedAt, setStartedAt] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -36,12 +46,12 @@ export function VideoUploader() {
         } else if (latest.status === "FAILED") {
           setPhase("failed");
           setErrorMessage(
-            latest.error?.message ?? "Pipeline failed while processing the video.",
+            latest.error?.message ?? "We couldn't finish this recipe. Please try another clip.",
           );
         }
       } catch (err) {
         const msg =
-          err instanceof Error ? err.message : "Failed to poll job status.";
+          err instanceof Error ? err.message : "Couldn't check on your recipe. Retrying…";
         setErrorMessage(msg);
       }
     }, 3000);
@@ -64,6 +74,7 @@ export function VideoUploader() {
     setSelectedFile(file);
     setJob(null);
     setUploadProgress(0);
+    setStartedAt(Date.now());
     setPhase("presigning");
 
     try {
@@ -89,19 +100,17 @@ export function VideoUploader() {
         setPhase("completed");
       } else if (initialDoc.status === "FAILED") {
         setPhase("failed");
-        setErrorMessage(initialDoc.error?.message ?? "Processing failed.");
+        setErrorMessage(
+          initialDoc.error?.message ?? "We couldn't finish this recipe. Please try another clip.",
+        );
       } else {
         setPhase("polling");
       }
     } catch (err) {
       setPhase("failed");
-      if (err instanceof ApiError) {
-        setErrorMessage(`${err.code}: ${err.message}`);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage("Upload failed unexpectedly.");
-      }
+      setErrorMessage(
+        err instanceof Error ? err.message : "Something went wrong while uploading. Please try again.",
+      );
     }
   }
 
@@ -114,30 +123,55 @@ export function VideoUploader() {
         ? Math.max(10, Math.round(uploadProgress * 0.25))
         : job
           ? Math.max(25, job.progress)
-          : 0;
+          : isBusy
+            ? 15
+            : 0;
 
   const badgeText =
     phase === "presigning"
-      ? "PRESIGNING"
+      ? "Getting ready"
       : phase === "uploading"
-        ? `UPLOADING_S3 (${uploadProgress}%)`
-        : job?.status ?? "QUEUED";
+        ? `Uploading ${uploadProgress}%`
+        : phase === "completed"
+          ? "Recipe ready"
+          : phase === "failed"
+            ? "Something went wrong"
+            : job
+              ? STATUS_COPY[job.status]
+              : "Getting ready";
 
-  const latestLog =
+  const latestActivity =
     phase === "presigning"
-      ? "POST /api/uploads/presign → requesting upload slot..."
+      ? "Preparing your video…"
       : phase === "uploading"
-        ? `PUT upload_url → ${uploadProgress}% uploaded`
-        : job?.stage_logs?.length
-          ? job.stage_logs[job.stage_logs.length - 1].message
-          : "Waiting for pipeline telemetry...";
+        ? uploadProgress >= 100
+          ? "Upload complete — heading to the kitchen…"
+          : `Sending your clip… ${uploadProgress}%`
+        : phase === "completed"
+          ? "Your recipe is ready!"
+          : job?.status === "TRANSCRIBING"
+            ? "Listening closely to the cook…"
+            : job?.status === "ANALYZING_VIDEO"
+              ? "Finding key moments and measuring ingredients…"
+              : job?.status === "FAILED"
+                ? (job.error?.message ?? "We couldn't finish this recipe.")
+                : "Getting things ready…";
 
   const stageDone = {
     upload: phase === "polling" || phase === "completed",
-    transcribe:
+    listen:
       job?.status === "ANALYZING_VIDEO" || job?.status === "COMPLETED",
-    analyze: job?.status === "COMPLETED",
-    complete: job?.status === "COMPLETED",
+    watch: job?.status === "COMPLETED",
+    recipe: job?.status === "COMPLETED",
+  };
+
+  const stageActive = {
+    upload: phase === "presigning" || phase === "uploading",
+    listen:
+      phase === "polling" &&
+      (job?.status === "QUEUED" || job?.status === "TRANSCRIBING"),
+    watch: phase === "polling" && job?.status === "ANALYZING_VIDEO",
+    recipe: false,
   };
 
   return (
@@ -148,12 +182,9 @@ export function VideoUploader() {
             Upload a cooking clip
           </h2>
           <p className="text-body-sm text-on-surface-variant">
-            Direct-to-S3 presigned PUT · MP4 / MOV up to 100 MB
+            MP4 or MOV · up to 100 MB
           </p>
         </div>
-        <span className="font-mono text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-surface-container text-on-surface-variant">
-          POST /api/uploads/presign
-        </span>
       </div>
 
       {/* Dropzone Surface */}
@@ -196,7 +227,7 @@ export function VideoUploader() {
             {selectedFile ? selectedFile.name : "Drop your Hinglish cooking video here"}
           </span>
           <span className="text-body-sm text-on-surface-variant">
-            Uploads straight to storage via presigned PUT, starts the pipeline, and streams real-time job status.
+            We&apos;ll turn it into a simple, step-by-step recipe with exact quantities and visual cues.
           </span>
         </div>
         <div
@@ -207,7 +238,7 @@ export function VideoUploader() {
             <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
               cloud_upload
             </span>
-            <span>{isBusy ? "Processing..." : "Choose MP4 / MOV"}</span>
+            <span>{isBusy ? "Cooking your recipe…" : "Choose MP4 / MOV"}</span>
             <input
               ref={fileInputRef}
               type="file"
@@ -237,9 +268,9 @@ export function VideoUploader() {
       {phase !== "idle" && (
         <div className="rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-md">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-            <div className="flex items-center gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm min-w-0">
               <span
-                className={`inline-block w-2.5 h-2.5 rounded-full ${
+                className={`inline-block w-2.5 h-2.5 rounded-full shrink-0 ${
                   phase === "completed"
                     ? "bg-success"
                     : phase === "failed"
@@ -247,8 +278,8 @@ export function VideoUploader() {
                       : "bg-secondary-container"
                 }`}
               />
-              <span className="font-mono text-mono-md text-on-surface tabular-nums">
-                {job?.job_id ?? "allocating job_id"} · {selectedFile?.name}
+              <span className="font-mono text-mono-md text-on-surface tabular-nums truncate">
+                {selectedFile?.name ?? "Your video"}
               </span>
             </div>
             <span
@@ -274,73 +305,71 @@ export function VideoUploader() {
             />
           </div>
 
-          {/* 4 Pipeline Stages */}
+          {/* 4 Friendly Pipeline Stages */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
             <div
               className={`p-gutter-sm rounded-md bg-surface-container-lowest border ${
                 stageDone.upload
                   ? "border-success"
-                  : phase === "uploading" || phase === "presigning"
+                  : stageActive.upload
                     ? "border-primary"
                     : "border-outline-variant opacity-60"
               } flex flex-col gap-gutter-xs`}
             >
               <span className="font-mono text-label-sm text-on-surface-variant">
-                01 · S3 PUT
+                01 · UPLOAD
               </span>
-              <span className="text-body-sm text-on-surface">Presigned URL</span>
+              <span className="text-body-sm text-on-surface">Sending your clip</span>
             </div>
 
             <div
               className={`p-gutter-sm rounded-md bg-surface-container-lowest border ${
-                stageDone.transcribe
+                stageDone.listen
                   ? "border-success"
-                  : job?.status === "TRANSCRIBING" || job?.status === "QUEUED"
+                  : stageActive.listen
                     ? "border-primary"
                     : "border-outline-variant opacity-60"
               } flex flex-col gap-gutter-xs`}
             >
               <span className="font-mono text-label-sm text-on-surface-variant">
-                02 · TRANSCRIBE
+                02 · LISTEN
               </span>
-              <span className="text-body-sm text-on-surface">hi-IN + en-US</span>
+              <span className="text-body-sm text-on-surface">Following the cook</span>
             </div>
 
             <div
               className={`p-gutter-sm rounded-md bg-surface-container-lowest border ${
-                stageDone.analyze
+                stageDone.watch
                   ? "border-success"
-                  : job?.status === "ANALYZING_VIDEO"
+                  : stageActive.watch
                     ? "border-primary"
                     : "border-outline-variant opacity-60"
               } flex flex-col gap-gutter-xs`}
             >
               <span className="font-mono text-label-sm text-on-surface-variant">
-                03 · FRAMES
+                03 · WATCH
               </span>
-              <span className="text-body-sm text-on-surface">Window Keyframes</span>
+              <span className="text-body-sm text-on-surface">Key moments &amp; portions</span>
             </div>
 
             <div
               className={`p-gutter-sm rounded-md bg-surface-container-lowest border ${
-                stageDone.complete
-                  ? "border-success"
-                  : job?.status === "ANALYZING_VIDEO"
-                    ? "border-primary"
-                    : "border-outline-variant opacity-60"
+                stageDone.recipe ? "border-success" : "border-outline-variant opacity-60"
               } flex flex-col gap-gutter-xs`}
             >
               <span className="font-mono text-label-sm text-on-surface-variant">
-                04 · NOVA PRO
+                04 · RECIPE
               </span>
-              <span className="text-body-sm text-on-surface">Strands Grounding</span>
+              <span className="text-body-sm text-on-surface">Exact measurements</span>
             </div>
           </div>
 
-          {/* Live Telemetry Log + Open CTA */}
+          {isBusy && startedAt > 0 && <WaitCompanion startedAt={startedAt} />}
+
+          {/* What's happening now + Open CTA */}
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
-            <span className="font-mono text-mono-md text-on-surface-variant">
-              {latestLog}
+            <span className="text-body-sm text-on-surface-variant">
+              {latestActivity}
             </span>
             {job?.job_id && (
               <Link
@@ -351,11 +380,7 @@ export function VideoUploader() {
                     : "bg-primary text-on-primary hover:bg-primary-container"
                 }`}
               >
-                <span>
-                  {phase === "completed"
-                    ? "Open Structured Recipe"
-                    : "Track in Studio"}
-                </span>
+                <span>{phase === "completed" ? "Open Recipe" : "View Progress"}</span>
                 <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
                   arrow_forward
                 </span>

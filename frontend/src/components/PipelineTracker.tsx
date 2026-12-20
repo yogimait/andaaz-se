@@ -1,5 +1,6 @@
 "use client";
 
+import { WaitCompanion } from "@/components/WaitCompanion";
 import type { JobDocument, JobStatus } from "@/lib/api";
 
 interface PipelineTrackerProps {
@@ -7,10 +8,10 @@ interface PipelineTrackerProps {
 }
 
 const STAGES: { key: JobStatus; label: string; sub: string }[] = [
-  { key: "QUEUED", label: "01 · QUEUED", sub: "Upload slot & media check" },
-  { key: "TRANSCRIBING", label: "02 · TRANSCRIBE", sub: "Amazon Transcribe (hi-IN + en-US)" },
-  { key: "ANALYZING_VIDEO", label: "03 · ANALYZING", sub: "FFmpeg frames + Nova Pro" },
-  { key: "COMPLETED", label: "04 · COMPLETED", sub: "AndaazRecipe ready" },
+  { key: "QUEUED", label: "01 · UPLOAD", sub: "Sending your clip" },
+  { key: "TRANSCRIBING", label: "02 · LISTEN", sub: "Following the cook's cues" },
+  { key: "ANALYZING_VIDEO", label: "03 · WATCH", sub: "Measuring ingredients" },
+  { key: "COMPLETED", label: "04 · RECIPE", sub: "Recipe ready" },
 ];
 
 const ORDER: Record<JobStatus, number> = {
@@ -21,9 +22,18 @@ const ORDER: Record<JobStatus, number> = {
   FAILED: -1,
 };
 
+const STAGE_MESSAGE: Record<JobStatus, string> = {
+  QUEUED: "Getting your clip ready…",
+  TRANSCRIBING: "Listening closely to the cook…",
+  ANALYZING_VIDEO: "Finding key moments and measuring ingredients…",
+  COMPLETED: "Your recipe is ready!",
+  FAILED: "We couldn't finish this recipe.",
+};
+
 export function PipelineTracker({ job }: PipelineTrackerProps) {
   const currentOrder = ORDER[job.status];
   const isFailed = job.status === "FAILED";
+  const startedAt = Date.parse(job.created_at) || Date.now();
 
   return (
     <section className="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
@@ -35,7 +45,7 @@ export function PipelineTracker({ job }: PipelineTrackerProps) {
             }`}
           />
           <h2 className="font-headline text-headline-md text-on-surface">
-            {isFailed ? "Pipeline Failed" : "Processing Cooking Video"}
+            {isFailed ? "Something went wrong" : "Cooking your recipe"}
           </h2>
         </div>
         <span
@@ -45,7 +55,7 @@ export function PipelineTracker({ job }: PipelineTrackerProps) {
               : "bg-surface-variant text-on-surface-variant"
           }`}
         >
-          {job.status} · {job.progress}%
+          {isFailed ? STAGE_MESSAGE.FAILED : `${Math.max(0, Math.min(100, job.progress))}% complete`}
         </span>
       </div>
 
@@ -84,33 +94,16 @@ export function PipelineTracker({ job }: PipelineTrackerProps) {
         })}
       </div>
 
-      {/* Error Box */}
-      {isFailed && job.error && (
-        <div className="rounded-md bg-error-container text-on-error-container p-gutter-md text-body-sm">
-          <strong className="font-mono">{job.error.code}:</strong>{" "}
-          {job.error.message}
-        </div>
+      {!isFailed && (
+        <>
+          <p className="text-body-sm text-on-surface-variant">{STAGE_MESSAGE[job.status]}</p>
+          <WaitCompanion startedAt={startedAt} />
+        </>
       )}
 
-      {/* Stage Logs */}
-      {job.stage_logs.length > 0 && (
-        <div className="rounded-md bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
-          <span className="font-mono text-label-sm text-on-surface-variant">
-            STAGE LOGS (POLLING EVERY 3S)
-          </span>
-          <ul className="flex flex-col gap-gutter-xs">
-            {job.stage_logs.map((entry, idx) => (
-              <li
-                key={`${entry.at}-${idx}`}
-                className="font-mono text-mono-md text-on-surface flex flex-wrap gap-gutter-sm"
-              >
-                <span className="text-on-surface-variant">
-                  [{entry.status}]
-                </span>
-                <span>{entry.message}</span>
-              </li>
-            ))}
-          </ul>
+      {isFailed && job.error && (
+        <div className="rounded-md bg-error-container text-on-error-container p-gutter-md text-body-sm">
+          {job.error.message}
         </div>
       )}
     </section>
