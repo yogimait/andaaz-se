@@ -68,7 +68,7 @@ Start at [`backend/docs/Home.md`](backend/docs/Home.md), then `backend/docs/API.
 | Amazon Nova (developer API, `nova-pro-v1`) | Multimodal grounding: transcript + frames → recipe JSON; Q&A. Direct Nova API is used because Amazon Bedrock model access is disabled on the project account (`Operation not allowed` for all Nova models); backend calls use `NOVA_API_KEY` |
 | Strands Agents SDK | Tool loop (`get_timestamped_transcript`, `extract_window_frames`, `inspect_frames_with_nova`) |
 | ECS Express / App Runner | Backend container host — Dockerfile + ECR workflow merged, **service/URL not deployed yet** |
-| AWS Amplify Hosting | Frontend host — **not deployed yet** (GitHub App authorization pending) |
+| AWS Amplify Hosting | Frontend deployed at https://main.d28s4aktp3n7b5.amplifyapp.com |
 
 ## Limitations
 

@@ -104,7 +104,7 @@ sequenceDiagram
 | `NOVA_API_KEY` | — (required for real agent calls) | Amazon Nova developer API key; server-side only |
 | `NOVA_MODEL_ID` | `nova-pro-v1` | Nova model id sent to `https://api.nova.amazon.com/v1` |
 | `BEDROCK_MODEL_ID` | `us.amazon.nova-pro-v1:0` | Legacy fallback field; reused by agent tool resolver only when it is not a Bedrock ARN/prefix |
-| `FRONTEND_ORIGINS` | `http://localhost:3000` | Comma-separated CORS allowlist |
+| `FRONTEND_ORIGINS` | `http://localhost:3000,https://main.d28s4aktp3n7b5.amplifyapp.com` | Comma-separated CORS allowlist (local + deployed Amplify frontend) |
 | `MAX_UPLOAD_MB` | `100` | Upload cap enforced at presign |
 | `PRESIGN_EXPIRES_SECONDS` | `900` | PUT/GET URL lifetime |
 | `JOB_TIMEOUT_SECONDS` | `600` | Stale job guard |

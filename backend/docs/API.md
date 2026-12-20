@@ -371,7 +371,7 @@ Upload is not wrapped in that helper: `PUT` the file to `presign.upload_url` wit
 
 | Origin calling | Allowlist | Methods |
 | --- | --- | --- |
-| Browser to FastAPI | `FRONTEND_ORIGINS` (comma-separated, `http://localhost:3000` locally, Amplify domain in prod) | `GET`, `POST`, `OPTIONS`; headers `*`, `ETag` exposed |
+| Browser to FastAPI | `FRONTEND_ORIGINS` (comma-separated; default `http://localhost:3000,https://main.d28s4aktp3n7b5.amplifyapp.com` — deployed Amplify frontend included) | `GET`, `POST`, `OPTIONS`; headers `*`, `ETag` exposed |
 | Browser to S3 | S3 bucket CORS (Gauru) | `PUT`, `GET`, `POST`; headers `*`, `ETag` exposed |
 
 Both must be set before the first end-to-end test, or the upload fails with an opaque browser CORS error. `tests/test_app_config.py` pins allowed preflight for configured origins, no CORS headers for unknown origins, and hides dev routes in production boot; the live deployed URL is checked with `python scripts/smoke.py --base https://<backend-url>`.

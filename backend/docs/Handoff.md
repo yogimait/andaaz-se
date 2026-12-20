@@ -9,7 +9,7 @@ Updated 2026-12-20. All four lanes are merged on `main` (https://github.com/yogi
 | Backend API & docs | Yogi | 6 routes, envelope, error registry, job document store, pipeline, Q&A, 43 tests; plus backend docs and fix commits |
 | AWS & video | Gauru | `services/s3_service.py`, `transcribe_service.py`, `ffmpeg_service.py`, `docs/AWS-Services.md`, `scripts/test_aws_services.py` (PR #1 merged); `backend/Dockerfile`, `backend/.dockerignore`, `.github/workflows/deploy-backend-ecr.yml` (PR #3 merged `089c6da`) |
 | AI & agent | Udi | `models/recipe.py`, `agent/{orchestrator,qa_agent,tools}.py`, `docs/Agent-Service.md`, `scripts/test_full_flow.py`, `tests/test_agent_contracts.py` (PR #2 merged; duplicate `Nova-service/` and test artifacts removed in cleanup `793d138`, then video/artifacts kept local/gitignored) |
-| Frontend & demo | Shanky | `frontend/` Next.js 15 app: upload + live tracker, samples, recipe studio, synced video player, ingredient table, raw-vs-grounded tab, Ask Dadi chat, print CSS (merged `27e6347`) |
+| Frontend & demo | Shanky | `frontend/` Next.js 15 app: upload + live tracker, samples, recipe studio, synced video player, ingredient table, raw-vs-grounded tab, Ask Dadi chat, print CSS (merged `27e6347`). **Deployed on AWS Amplify: https://main.d28s4aktp3n7b5.amplifyapp.com** (HTTP 200 verified Dec 20) |
 
 Total tests: **50 passed** (`pytest -q` from `backend/`).
 
@@ -40,7 +40,8 @@ Bucket `andaaz-se-winterhacks`, real Transcribe, real FFmpeg, real Nova API, Pan
 | Priority | Item | Owner |
 | --- | --- | --- |
 | P0 | Pre-bake the two sample jobs in S3 (`recipes/sample-*.json`, `raw/sample-*.mp4`, `frames/sample-*/t_*.jpg`) so real-mode `/api/samples` returns entries and the demo has an instant path | Gauru + Yogi |
-| P0 | Deploy backend service (ECS Express / App Runner from the ECR image built by `.github/workflows/deploy-backend-ecr.yml`; env `USE_STUBS=false`, bucket vars, `NOVA_API_KEY` in deployment env) and frontend to Amplify; add the Amplify origin to backend `FRONTEND_ORIGINS` and S3 bucket CORS | Gauru + Shanky |
+| P0 | Deploy backend service (ECS Express / App Runner from the ECR image built by `.github/workflows/deploy-backend-ecr.yml`; env `USE_STUBS=false`, bucket vars, `NOVA_API_KEY` in deployment env, `FRONTEND_ORIGINS=http://localhost:3000,https://main.d28s4aktp3n7b5.amplifyapp.com` or default) | Gauru |
+| P1 | Production CORS already prepared: backend default + `.env.example` include the Amplify origin; local bucket CORS includes it. After backend deploy, set `NEXT_PUBLIC_API_URL` to the deployed backend URL and rebuild/redeploy Amplify frontend | Gauru + Shanky |
 | P0 | Record the under-3-minute demo video (live pipeline stages + recipe studio + Q&A; show AWS console traces for S3/Transcribe) and submit the form | Shanky + team |
 | P1 | Fill the README "AI tool disclosure" list (every tool and component touched) | Team |
 | P1 | Amplify GitHub authorization: repo is on a personal account so API cannot grant Admin to `Shankar-0707`; owner must authorize the Amplify GitHub App / add webhook or move repo to an org | Yogi (owner) |

@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     nova_api_key: str = ""
     nova_model_id: str = "nova-pro-v1"
 
-    frontend_origins: str = "http://localhost:3000"
+    frontend_origins: str = "http://localhost:3000,https://main.d28s4aktp3n7b5.amplifyapp.com"
     max_upload_mb: int = 100
     presign_expires_seconds: int = 900
     job_timeout_seconds: int = 600

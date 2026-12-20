@@ -180,7 +180,7 @@ Optional flags: `--video <path>`, `--local-dir <path>`, `--anchor <seconds>`, `-
 1. Commit and push `gaurav-dev`, open PR into `main` so Yogi & Udi can wire `USE_STUBS=false`.
 2. Add `backend/Dockerfile` (`python:3.12-slim` + `ffmpeg`, port `8000`, health `GET /health`) and `backend/.dockerignore`.
 3. Push image to Amazon ECR (`us-east-1`) and deploy via ECS Express Mode / App Runner with IAM Task Role (`s3:PutObject`, `s3:GetObject`, `s3:ListBucket`, `transcribe:StartTranscriptionJob`, `transcribe:GetTranscriptionJob`). No `bedrock:InvokeModel` is needed: model calls use the Amazon Nova developer API with `NOVA_API_KEY` (see [[Decisions]] #13).
-4. Set production env vars (`USE_STUBS=false`, `S3_BUCKET=andaaz-se-winterhacks`, `AWS_REGION=us-east-1`, `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` or instance role, `NOVA_API_KEY`, `NOVA_MODEL_ID=nova-pro-v1`, `FRONTEND_ORIGINS=<amplify-url>`) and configure S3 bucket CORS.
+4. Set production env vars (`USE_STUBS=false`, `S3_BUCKET=andaaz-se-winterhacks`, `AWS_REGION=us-east-1`, `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` or instance role, `NOVA_API_KEY`, `NOVA_MODEL_ID=nova-pro-v1`, `FRONTEND_ORIGINS=http://localhost:3000,https://main.d28s4aktp3n7b5.amplifyapp.com` or rely on the new default) and configure S3 bucket CORS (`http://localhost:3000`, `https://main.d28s4aktp3n7b5.amplifyapp.com`; local testing also allows `http://localhost:3001`).
 5. Pre-bake `sample-gajar-halwa` and `sample-masala-chai` in S3 once Udi's agent is merged.
 
 Related: [[Home]], [[Architecture]], [[API]], [[Integration-Contracts]], [[Data-Model]], [[Pipeline]], [[Testing]], [[Handoff]].

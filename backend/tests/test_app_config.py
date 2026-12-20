@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from config import get_settings
 from main import create_app
 
-PROD_ORIGIN = "https://main.andaaz-se.amplifyapp.com"
+PROD_ORIGIN = "https://main.d28s4aktp3n7b5.amplifyapp.com"
 LOCAL_ORIGIN = "http://localhost:3000"
 
 CONTRACT_PATHS = {

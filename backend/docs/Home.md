@@ -67,7 +67,7 @@ Full detail in [[Architecture]].
 | Frontend | Next.js app merged; production build passes; driven in headless Chrome through upload → pipeline → recipe → Q&A |
 | Tests | **50 pytest tests pass**; stub smoke 31/31; live API E2E (191.7 s job) passed; UI 16/17 checks |
 | Known gap | `GET /api/samples` returns `[]` in real mode — production sample jobs not pre-baked in S3 yet (stub mode seeds 2) |
-| Deploy | Dockerfile + `.dockerignore` + ECR workflow (`.github/workflows/deploy-backend-ecr.yml`) merged; ECS/App Runner service and Amplify hosting **not deployed yet**; real-mode tested locally; Amplify GitHub authorization pending |
+| Deploy | Frontend **deployed** on Amplify: https://main.d28s4aktp3n7b5.amplifyapp.com (HTTP 200); its origin added to backend default + `.env.example` `FRONTEND_ORIGINS` and S3 bucket CORS (local bucket). Dockerfile + `.dockerignore` + ECR workflow merged; ECS/App Runner backend service **not deployed yet** |
 
 ## Quick start
 
