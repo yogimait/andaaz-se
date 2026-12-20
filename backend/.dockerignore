@@ -1,0 +1,14 @@
+.venv/
+.venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+tmp/
+videos/
+*.mp4
+*.mov
+.git/
+docs/

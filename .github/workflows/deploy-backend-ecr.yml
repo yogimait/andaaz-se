@@ -1,0 +1,57 @@
+name: Build and Push Backend to ECR
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-backend-ecr.yml"
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, smoke-test, and push image to ECR
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: andaaz-se-backend
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          LATEST_URI="$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+          SHA_URI="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+
+          docker build -t "$LATEST_URI" -t "$SHA_URI" backend
+
+          docker run --rm -e USE_STUBS=false "$LATEST_URI" python -c '
+          import subprocess
+          from fastapi.testclient import TestClient
+          from main import app
+
+          subprocess.run(["ffmpeg", "-version"], check=True, stdout=subprocess.DEVNULL)
+          subprocess.run(["ffprobe", "-version"], check=True, stdout=subprocess.DEVNULL)
+
+          r = TestClient(app).get("/health")
+          print(r.status_code, r.json())
+          assert r.status_code == 200
+          assert r.json()["data"]["ok"] is True
+          assert r.json()["data"]["use_stubs"] is False
+          '
+
+          docker push "$LATEST_URI"
+          docker push "$SHA_URI"
