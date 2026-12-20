@@ -18,6 +18,7 @@ Architectural decisions for the Andaaz Se backend, with context and consequence.
 | 10 | Small, assert-based test suite | Accepted |
 | 11 | Adopt the team lead's phase flow as the contract | Accepted |
 | 12 | Hardening added on top of that flow | Accepted |
+| 13 | Direct Amazon Nova API instead of Amazon Bedrock | Accepted, forced by account access |
 
 ## 1. One response envelope everywhere
 
@@ -125,6 +126,19 @@ Architectural decisions for the Andaaz Se backend, with context and consequence.
 | Presigned URLs refreshed on every poll | 15-minute expiry versus a demo that runs all evening |
 
 Rejected additions: auth, rate limiting, retry queues, multi-part upload, per-user history. No judge asks for them and each adds demo risk.
+
+## 13. Direct Amazon Nova API instead of Amazon Bedrock
+
+**Context.** The architecture originally named Bedrock Nova Pro (`us.amazon.nova-pro-v1:0`) with IAM `bedrock:InvokeModel`. Live probe on the project account: `bedrock-runtime converse` returns `ValidationException: Operation not allowed` for every Nova model (`amazon.nova-pro-v1:0`, `amazon.nova-lite-v1:0`, `us.amazon.nova-pro-v1:0`, `us.amazon.nova-lite-v1:0`). Account access cannot be fixed from application code.
+
+**Decision.** The agent calls the **Amazon Nova developer API** `https://api.nova.amazon.com/v1` (`model: nova-pro-v1`) through `strands-amazon-nova`'s `NovaAPIModel` plus an `openai` client for frame inspection, authenticated by server-side `NOVA_API_KEY`. Strands Agents still drives the tool loop and `structured_output_model=AndaazRecipe`. The registered error code `BEDROCK_FAILED` (502) is kept unchanged for contract stability and now means "Nova model call failed".
+
+**Consequence.**
+- Works on today's account: the Dec 20 live run produced a complete 8-step, 9-ingredient recipe and 6-citation Q&A answer.
+- AWS footprint remains S3 + Amazon Transcribe for the pipeline; `bedrock:InvokeModel` is no longer needed in IAM.
+- `NOVA_API_KEY` is a new deployment secret: local `.env` only, never committed, must be set in ECS/App Runner env.
+- Nova direct API caps output at 10,000 tokens per call; code asks for 8192 (recipe synthesis) and 1024 (frame inspection / Q&A).
+- If Bedrock access is granted later, only `agent/orchestrator.py`, `agent/qa_agent.py`, and `agent/tools.py` need to swap the model adapter.
 
 ## Contract conflict resolution
 

@@ -10,8 +10,8 @@ Documentation for the **AWS & video lane** (owner: Gauru), completed on branch `
 | `backend/services/transcribe_service.py` | Implemented, contract signatures verified, live AWS E2E passed (27 sentence-level segments, `hi-IN` detected) |
 | `backend/services/ffmpeg_service.py` | Implemented, contract signatures verified, live AWS E2E passed (vertical `720×1280` → `432×768`, clamping + cleanup verified) |
 | `backend/scripts/test_aws_services.py` | Standalone real-AWS E2E verification script (outside `pytest`) |
-| Existing backend (`pipeline.py`, routes, `job_store.py`) | Untouched — all **43** existing tests remain green |
-| Remaining AWS-lane work | `backend/Dockerfile`, `backend/.dockerignore`, ECR push, ECS Express Mode / App Runner deploy, prod CORS, pre-baked samples (`sample-gajar-halwa`, `sample-masala-chai`) |
+| Existing backend (`pipeline.py`, routes, `job_store.py`) | Untouched — all **50** backend tests remain green |
+| Remaining AWS-lane work | `backend/Dockerfile`, `backend/.dockerignore`, and `.github/workflows/deploy-backend-ecr.yml` are now merged (PR #3, `089c6da`) and build/push the image to ECR on `main`; still pending: ECS Express / App Runner service, prod CORS, pre-baked samples (`sample-gajar-halwa`, `sample-masala-chai`) |
 
 ---
 
@@ -139,7 +139,7 @@ Running our first live E2E test on a fast 60-second Hinglish YouTube Short (`Pan
 ## Verification Summary
 
 ### 1. Offline checks (no AWS cost)
-- **`pytest -q` (run from `backend/`):** **43 passed, 0 failed** (stub mode, contract, job store, routes, app config/CORS, and `test_real_mode.py`).
+- **`pytest -q` (run from `backend/`):** **50 passed, 0 failed** (whole backend: contract, job store, routes, app config/CORS, real-mode fakes, and agent contract tests).
 - **Signature parity check (`inspect.signature`):** verified every public function name, parameter name, default value, dataclass field, and exception class matches [[Integration-Contracts]] and `tests/real_fakes.py`.
 - **Unit checks on pure helpers:** verified lag windowing, edge clamping, deduplication, job-name sanitization, `language_codes` extraction, and `items` sentence parsing.
 
@@ -179,8 +179,8 @@ Optional flags: `--video <path>`, `--local-dir <path>`, `--anchor <seconds>`, `-
 ## Next Steps (AWS & Video Lane)
 1. Commit and push `gaurav-dev`, open PR into `main` so Yogi & Udi can wire `USE_STUBS=false`.
 2. Add `backend/Dockerfile` (`python:3.12-slim` + `ffmpeg`, port `8000`, health `GET /health`) and `backend/.dockerignore`.
-3. Push image to Amazon ECR (`us-east-1`) and deploy via ECS Express Mode / App Runner with IAM Task Role (`s3:PutObject`, `s3:GetObject`, `s3:ListBucket`, `transcribe:StartTranscriptionJob`, `transcribe:GetTranscriptionJob`, `bedrock:InvokeModel`).
-4. Set production env vars (`USE_STUBS=false`, `S3_BUCKET=andaaz-se-winterhacks`, `AWS_REGION=us-east-1`, `BEDROCK_MODEL_ID=us.amazon.nova-pro-v1:0`, `FRONTEND_ORIGINS=<amplify-url>`) and configure S3 bucket CORS.
+3. Push image to Amazon ECR (`us-east-1`) and deploy via ECS Express Mode / App Runner with IAM Task Role (`s3:PutObject`, `s3:GetObject`, `s3:ListBucket`, `transcribe:StartTranscriptionJob`, `transcribe:GetTranscriptionJob`). No `bedrock:InvokeModel` is needed: model calls use the Amazon Nova developer API with `NOVA_API_KEY` (see [[Decisions]] #13).
+4. Set production env vars (`USE_STUBS=false`, `S3_BUCKET=andaaz-se-winterhacks`, `AWS_REGION=us-east-1`, `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` or instance role, `NOVA_API_KEY`, `NOVA_MODEL_ID=nova-pro-v1`, `FRONTEND_ORIGINS=<amplify-url>`) and configure S3 bucket CORS.
 5. Pre-bake `sample-gajar-halwa` and `sample-masala-chai` in S3 once Udi's agent is merged.
 
 Related: [[Home]], [[Architecture]], [[API]], [[Integration-Contracts]], [[Data-Model]], [[Pipeline]], [[Testing]], [[Handoff]].

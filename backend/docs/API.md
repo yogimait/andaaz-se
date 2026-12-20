@@ -159,6 +159,8 @@ One-click sample flow: the UI fetches this list, then navigates straight to `/re
 
 Stub mode seeds both entries from fixtures. Real mode returns only samples whose completed document exists in storage (`recipes/sample-*.json`), omitting missing ones; it never writes sample documents itself. Thumbnail key convention: `frames/{sample_job_id}/t_8.jpg`.
 
+**Current state (2026-12-20):** production sample documents are not pre-baked yet, so in real mode this endpoint returns `[]`. Stub mode returns the two fixture samples.
+
 ### 6. `POST /api/recipes/{job_id}/ask`
 
 Grounded Q&A over a completed recipe.
@@ -175,7 +177,7 @@ Request: `{ "question": "Carrots still look watery, should I add milk?" }`
   } }
 ```
 
-Errors: `JOB_NOT_FOUND` (404), `JOB_NOT_READY` (409) while the job is unfinished, `BEDROCK_FAILED` (502) when the model call fails.
+Errors: `JOB_NOT_FOUND` (404), `JOB_NOT_READY` (409) while the job is unfinished, `BEDROCK_FAILED` (502) when the Nova model call fails. (`BEDROCK_FAILED` is the frozen code name; model calls use the direct Amazon Nova developer API, see `Decisions.md` #13.)
 
 ## Job document
 
@@ -215,7 +217,7 @@ Frame extraction and window inspection happen inside `ANALYZING_VIDEO`; there is
 | `JOB_NOT_READY` | 409 | Recipe not finished yet |
 | `PIPELINE_FAILED` | 500 | Unclassified pipeline failure |
 | `TRANSCRIBE_FAILED` | 502 | Transcribe job failed |
-| `BEDROCK_FAILED` | 502 | Model call failed |
+| `BEDROCK_FAILED` | 502 | Nova model call failed (agent recipe or Q&A; legacy code name) |
 | `JOB_TIMEOUT` | 504 | Stale job exceeded `JOB_TIMEOUT_SECONDS` |
 | `NOT_FOUND` | 404 | Unknown route |
 | `METHOD_NOT_ALLOWED` | 405 | Wrong HTTP method |
@@ -417,12 +419,12 @@ curl -X POST http://127.0.0.1:8000/api/recipes/9f1c1c1e-6a9b-4b3e-9f2a-1c2d3e4f5
 
 ## Open questions
 
-| # | Question | Owner | Default if unanswered |
-| --- | --- | --- | --- |
-| 1 | Accept MOV, or MP4 only? | Gauru | Accept both; key keeps the real extension, Transcribe gets the matching `MediaFormat` |
-| 2 | Does the frontend want `/api/samples`, or a hardcoded list of sample ids? | Shanky | Keep the endpoint; it is one S3 read |
-| 3 | Should `ANALYZING_VIDEO` report sub-progress (cues done / total cues)? | Udi | Flat 55% with `stage_logs` messages; changing it alters the agent tool contract |
-| 4 | Q&A answers from Nova Pro or Nova Lite? | Udi | Nova Pro for grounding quality; swap if latency hurts the demo |
+| # | Question | Resolution (2026-12-20) |
+| --- | --- | --- |
+| 1 | Accept MOV, or MP4 only? | Both accepted; key keeps `.mp4`/`.mov`; `pipeline._run_real` passes matching `media_format` to Transcribe |
+| 2 | Does the frontend want `/api/samples`, or a hardcoded list? | Endpoint kept; frontend `SampleCards` calls `GET /api/samples`. Production samples are still empty (no pre-baked docs in S3) |
+| 3 | Sub-progress during `ANALYZING_VIDEO`? | Not added. Flat 55% plus `stage_logs` messages, as decided |
+| 4 | Q&A model? | Direct Amazon Nova API model `nova-pro-v1` via `NOVA_API_KEY` (Bedrock access disabled on the account) |
 
 ## Changelog
 

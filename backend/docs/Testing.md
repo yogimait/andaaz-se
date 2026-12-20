@@ -16,7 +16,7 @@ Run `pytest -q` before every PR. A change that breaks the envelope, the state or
 
 ## Automated checks
 
-Two files cover stub mode; `tests/test_real_mode.py` exercises `USE_STUBS=false` against `tests/real_fakes.py`, which implements the exact signatures from [[Integration-Contracts]] so a wiring mismatch raises `TypeError`. No mocking library.
+Six test files cover the backend (50 tests total): stub mode, contract checks, job store, app config/CORS, agent contracts (7 tests from the AI lane), and `tests/test_real_mode.py`, which exercises `USE_STUBS=false` against `tests/real_fakes.py` — fakes implementing the exact signatures from [[Integration-Contracts]] so a wiring mismatch raises `TypeError`.
 
 | Test | Guards |
 | --- | --- |
@@ -56,8 +56,23 @@ Two files cover stub mode; `tests/test_real_mode.py` exercises `USE_STUBS=false`
 | `test_disallowed_origin_gets_no_cors_headers` | Unknown origin gets no CORS header; preflight rejected with 400 |
 | `test_production_app_hides_dev_routes_and_exposes_contract_only` | Real boot exposes exactly the 7 contract paths; `/api/dev/*` 404 `NOT_FOUND` |
 | `test_stub_app_serves_dev_frame_but_keeps_it_out_of_schema` | Stub dev routes work yet stay out of OpenAPI |
+| `tests/test_agent_contracts.py` (7 tests) | `AndaazRecipe` validates `mocks/mock_recipe.json`; agent exception types; tool-call logging; Q&A structured parsing; Nova model-id resolution; asserts no Bedrock imports in `backend/agent/` |
 
 New tests are added when logic appears: key derivation, `HeadObject` check, presign validation, route contracts. Each must fail when the behaviour regresses; no coverage theatre.
+
+## Live verification (2026-12-20)
+
+Run against real `andaaz-se-winterhacks`, real Transcribe, real FFmpeg and the Amazon Nova developer API with the Paneer Bhurji Shorts clip:
+
+| Check | Result |
+| --- | --- |
+| `pytest -q` | 50 passed |
+| Stub smoke `scripts/smoke.py` | 31/31 |
+| Real API E2E (presign → S3 PUT → process → poll → ask) | PASS; pipeline COMPLETED in 191.7 s; Paneer Bhurji, 10 ingredients, 6 steps, 7 comparisons; 10/10 ingredient frame URLs and 6/6 checkpoint frame URLs; S3 video/frame GET 206 with CORS; Q&A 200 with 6 citations |
+| Headless-Chrome UI E2E (production `next start`, real file input upload, tracker, recipe page, checkpoint click seek `0.0 → 8.0 s`, Metric Ingredients tab, Raw vs. Andaaz tab, Ask Dadi, reload persistence) | 16/17 checks passed; only failure = real-mode `/api/samples` empty |
+| Console noise | `/favicon.ico` 404 (cosmetic); `ERR_ABORTED` on video Range requests during seek/reload (normal); no app HTTP >= 400 |
+
+Known gap: the "Sample jobs open instantly" guarantee below is **not yet met in real mode** — no `recipes/sample-*.json` in the bucket, so `GET /api/samples` returns `[]` (stub mode returns two fixtures).
 
 ## Contract smoke matrix
 
@@ -79,7 +94,7 @@ Run manually against a live server with `python scripts/smoke.py` (31 checks, st
 | Completed poll | after pipeline | 200, `recipe` set, `video_url` and every `*_frame_url` resolve |
 | Stub video | `GET /api/dev/media/{id}` | 200, bytes match the upload |
 | Stub frame | `GET /api/dev/frames/{id}/t_8.jpg` | 200, `image/jpeg` |
-| Samples | `GET /api/samples` | 2 entries, `status: COMPLETED`, thumbnail URLs resolve |
+| Samples | `GET /api/samples` | Stub mode: 2 completed entries with thumbnails; real mode currently `[]` (samples not pre-baked) |
 | Ask too early | `POST /api/recipes/{id}/ask` on running job | 409 `JOB_NOT_READY` |
 | Ask happy path | on completed job | 200 with `answer` + `citations` |
 
@@ -98,5 +113,17 @@ Run manually against a live server with `python scripts/smoke.py` (31 checks, st
 - All six routes match [[API]] byte for byte.
 - Every response in the smoke matrix behaves as tabulated.
 - Failed jobs are explainable in the UI, never silent.
-- Sample jobs open instantly, without AWS.
+- Sample jobs open instantly, without AWS (blocked until sample documents are pre-baked in S3).
 - README setup works in under five minutes on a clean machine.
+
+## Frontend checks
+
+```powershell
+cd frontend
+npm ci
+$env:NEXT_PUBLIC_API_URL="http://127.0.0.1:8000"
+npm run build
+npm run start -- -p 3001
+```
+
+`npm run build` (Next 15) passes type-check + production build. For UI verification, run the backend in real mode on `:8000`, frontend on `:3001`, and drive Chrome (Playwright-core) through upload → tracker → recipe → tabs → Ask Dadi.

@@ -32,7 +32,7 @@ sequenceDiagram
     participant T as Transcribe
     participant P as pipeline
     participant G as Strands agent
-    participant N as Bedrock Nova
+    participant N as Amazon Nova API
 
     B->>A: POST /api/jobs/{id}/process
     A->>S: HeadObject raw/{id}.mp4
@@ -66,13 +66,15 @@ sequenceDiagram
 
 ## Agent tool loop
 
-The orchestrator (Strands, model `us.amazon.nova-pro-v1:0`) runs three tools:
+The orchestrator uses Strands Agents with the **Amazon Nova developer API** (`https://api.nova.amazon.com/v1`, model `nova-pro-v1`, `NOVA_API_KEY`). Bedrock Nova model access is disabled on the project account, so the direct Nova API is used; see [[Decisions]] #13. It runs three job-scoped tools:
 
-| Tool | Input | Output |
+| Tool | Inputs | Output |
 | --- | --- | --- |
-| `get_timestamped_transcript` | `job_id` | Segments with every vague quantity and visual checkpoint flagged |
-| `extract_window_frames` | `job_id`, `center_sec`, `direction` | 5–6 JPEG keys around the cue |
-| `inspect_frames_with_nova` | `frame_s3_keys`, `question` | Peak-action frame, quantity estimate, food state |
+| `get_timestamped_transcript` | none (uses the job transcript) | Segments with vague quantities and visual checkpoints, recorded in `agent_logs` |
+| `extract_window_frames` | `center_seconds`, `direction`, `count=6` | JPEG keys from `ffmpeg_service.extract_window_frames`, recorded in `agent_logs` |
+| `inspect_frames_with_nova` | `frame_s3_keys`, `question` | Peak-action frame, positive metric estimate in `g`/`ml`, food state, confidence, reasoning |
+
+The final structured output is validated against `AndaazRecipe` (`estimated_metric_value > 0`, `gt=0`, at least 1 ingredient, at least 2 steps). Frame keys returned by the model are snapped to keys actually extracted by `extract_window_frames` so no placeholder like `"N/A"` reaches storage.
 
 ## Lag alignment
 
@@ -84,25 +86,30 @@ Speech rarely matches action. Direction comes from tense, then frames are inspec
 | Future | "ab daalenge" | `[t, t+2, t+4, t+6, t+8]` |
 | Vague / present | "thoda sa" | `[t-4, t-2, t, t+2, t+4, t+6]` |
 
-If the action is not visible, the window expands once to ±14 s in 3 s steps. Still unclear: keep the closest frame and set `confidence_score` low. The UI labels that as andaaz.
+If the action is not visible, the window can be expanded once (e.g. ±10–14 s). Still unclear: keep the closest extracted frame and estimate from pan/portion with a low `confidence_score` (0.35–0.6). The UI labels low confidence as andaaz.
 
-Each resolved cue records `best_timestamp_sec`, a human `lag_offset` string ("Synced -4s from speech"), the quantity, the food state, and the best frame key.
+Each ingredient keeps `source_timestamp_seconds` and an exact `visual_evidence_frame_key`; each checkpoint keeps `timestamp_seconds` and `frame_key` returned by the frame tool. There is no separate lag-offset field in the stored recipe.
 
-## Timings (90–120 s clip)
+## Timings
 
-| Step | Typical | Cap |
+Measured live Dec 20, 2026 on the 60 s Paneer Bhurji clip (`andaaz-se-winterhacks`):
+
+| Step | Measured | Cap |
 | --- | --- | --- |
-| Transcribe start-to-complete | 30–60 s | 8 min poll |
-| Video download + frame slices | 5–15 s | 120 s |
-| Nova calls, 4–8 cues | 20–60 s | 180 s |
-| Total | 60–140 s | `JOB_TIMEOUT_SECONDS` = 600 |
+| Transcribe start-to-complete | ~23 s | 8 min poll |
+| Video download + window frames | 5–15 s | 120 s |
+| Nova analysis + recipe synthesis (multi-tool loop) | 150–185 s | remaining pipeline time |
+| Total pipeline (TRANSCRIBING → COMPLETED) | **191.7 s** (another run 208 s) | `JOB_TIMEOUT_SECONDS` = 600 |
 
-The tracker needs to feel alive from the first second; `stage_logs` and progress matter more than raw speed. Samples cover the wait in the demo.
+The UI measured 219 s from file select to "Open Structured Recipe". One clip runs ~3–4 minutes, so an instant-demo path matters.
+
+The tracker needs to feel alive from the first second; `stage_logs` and progress matter more than raw speed. Pre-baked samples are meant to cover the wait, but production samples are not populated yet.
 
 ## Failure containment
 
 - Each stage runs inside the pipeline's `try/except`. An exception becomes `FAILED` plus `error: { code, message }`; the API keeps returning 200 with the document.
-- AWS exceptions map to registered codes: Transcribe → `TRANSCRIBE_FAILED`, Bedrock → `BEDROCK_FAILED`, anything else → `PIPELINE_FAILED`.
+- AWS and model exceptions map to registered codes: Transcribe → `TRANSCRIBE_FAILED`, `TranscribeTimeout` → `JOB_TIMEOUT`, agent `AgentModelFailed` → `BEDROCK_FAILED` (legacy code name; Nova API failure), agent `AgentOutputInvalid` → `PIPELINE_FAILED`, anything else → `PIPELINE_FAILED`.
+- Q&A: any exception from `qa_agent.answer` (including its `BedrockFailed`) is wrapped by the route into `AppError("BEDROCK_FAILED")` 502.
 - The client never sees a stack trace, a boto3 error string, or a credential path.
 - A failed job stays pollable; the UI offers "try another video", not a spinner.
 
@@ -122,8 +129,8 @@ One pipeline per `job_id`, one writer per document. That is what makes S3 read-m
 
 ## Stub mode
 
-`USE_STUBS=true` skips AWS and serves `mocks/`: a running document and `mock_recipe.json`. Frontend integration starts on Day 1, and the demo survives a delayed Bedrock quota. Stub output must stay contract-identical; [[Testing]] enforces it.
+`USE_STUBS=true` skips AWS and the agent, and serves `mocks/`: a running document and `mock_recipe.json`. Frontend integration and offline demos work without credentials or Nova quota. Stub output must stay contract-identical; [[Testing]] enforces it.
 
 ## Demo insurance
 
-The two sample jobs are fully processed during prep. The demo opens a finished recipe instantly, then runs one live job if time and quota allow.
+`GET /api/samples` is built to return pre-baked sample jobs from `recipes/sample-*.json`. Stub mode seeds two fixtures; **real mode currently returns `[]` because the two production sample jobs have not been pre-baked in the bucket yet**. Until they exist, a live demo must run the ~3.5 minute pipeline on a clip, and the homepage sample card shows its empty-state message.

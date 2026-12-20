@@ -20,12 +20,13 @@ Every boundary in the project, in one place. Four lanes work in parallel, so eac
 | `services/s3_service.py` | Gauru | routes, pipeline, agent tools | `raw/`, `frames/` binaries; presigns |
 | `services/transcribe_service.py` | Gauru | pipeline | `transcripts/{job_id}.json` |
 | `services/ffmpeg_service.py` | Gauru | pipeline, agent tools | `frames/{job_id}/t_{sec}.jpg` |
-| `agent/orchestrator.py` | Udi | pipeline | nothing; returns data |
+| `agent/orchestrator.py` | Udi | `pipeline.py` | nothing; returns data |
+| `agent/tools.py` | Udi | orchestrator | frames via `ffmpeg_service`, frame bytes via `s3_service.download_file` |
 | `agent/qa_agent.py` | Udi | `routes/qa.py` | nothing; returns data |
 
 Rules that follow from the map:
 
-1. Routes never call boto3, FFmpeg, or Bedrock. One adapter call per route.
+1. Routes never call boto3, FFmpeg, or model APIs. One adapter call per route.
 2. Agent code never writes the job document. The pipeline owns state.
 3. Services never raise `AppError`; only the pipeline and routes translate errors.
 4. The frontend never writes S3 except one presigned `PUT` to `raw/{job_id}.mp4|mov`.
@@ -40,9 +41,9 @@ Owned by the pipeline and Gauru, consumed by everyone.
 | `transcripts/{job_id}.json` | `transcribe_service` | pipeline, orchestrator |
 | `frames/{job_id}/t_{sec}.jpg` | `ffmpeg_service` | orchestrator, API signing |
 | `recipes/{job_id}.json` | `job_store` | `GET /api/jobs/{id}`, qa agent |
-| `recipes/sample-*.json` | Gauru, pre-baked before demo | `GET /api/samples`, `GET /api/jobs/{id}` |
-| `frames/sample-*/t_{sec}.jpg` | Gauru, pre-baked; `t_8.jpg` is the card thumbnail | samples list, recipe view |
-| `raw/sample-*.mp4` | Gauru, pre-baked | sample video player |
+| `recipes/sample-*.json` | Gauru, pre-baked before demo — **not yet produced** | `GET /api/samples`, `GET /api/jobs/{id}` |
+| `frames/sample-*/t_{sec}.jpg` | Gauru, pre-baked; `t_8.jpg` is the card thumbnail — **not yet produced** | samples list, recipe view |
+| `raw/sample-*.mp4` | Gauru, pre-baked — **not yet produced** | sample video player |
 
 ## `services/s3_service.py` — Gauru
 
@@ -119,9 +120,10 @@ class RecipeResult:
     agent_logs: list[AgentLog]
 ```
 
-- Tools are internal to the agent: `get_timestamped_transcript`, `extract_window_frames`, `inspect_frames_with_nova`.
-- Structure fixed by the schema: keys shown in [[Data-Model]]; the pipeline stores `recipe` verbatim.
-- Raises `AgentOutputInvalid` when structured output fails after retries, `AgentModelFailed` on Bedrock errors.
+- Uses the Amazon Nova developer API (`https://api.nova.amazon.com/v1`, model `nova-pro-v1`, `NOVA_API_KEY`) through `strands-amazon-nova` + an `openai`-compatible client. Bedrock model access is disabled on the account; see [[Decisions]] #13.
+- Tools are internal to the agent: `get_timestamped_transcript`, `extract_window_frames`, `inspect_frames_with_nova`; every call appends an `AgentLog`.
+- Structure fixed by the schema: keys shown in [[Data-Model]]; the pipeline stores `recipe` verbatim. Frame keys are snapped to keys actually extracted by `extract_window_frames`; `estimated_metric_value > 0`; at least 2 steps.
+- Raises `AgentOutputInvalid` when structured output fails after retries, `AgentModelFailed` on Nova API errors.
 - Must not mutate the job document, and must finish inside the pipeline timeout.
 
 ## `agent/qa_agent.py` — Udi
@@ -142,7 +144,8 @@ class Citation:
 ```
 
 - Grounded only in the stored recipe and its frames. No web knowledge, no invented steps.
-- Called by `POST /api/recipes/{job_id}/ask` only when the document is `COMPLETED`.
+- Calls Nova API directly with `NOVA_API_KEY`; raises `BedrockFailed` on any model error (legacy class name).
+- Called by `POST /api/recipes/{job_id}/ask` only when the document is `COMPLETED`; the route wraps every exception into `BEDROCK_FAILED` 502.
 
 ## `services/pipeline.py` — Yogi
 
@@ -155,7 +158,7 @@ Order: `TRANSCRIBING` → transcribe → `ANALYZING_VIDEO` → download → agen
 ## `services/job_store.py` — Yogi
 
 ```python
-def create(job_id: str) -> JobDocument
+def create(job_id: str, s3_key: str | None = None) -> JobDocument
 def get_document(job_id: str) -> JobDocument
 def set_status(job_id, status: JobState, message="", error=None) -> JobDocument
 def complete(job_id, recipe, raw_transcript=None, agent_logs=None) -> JobDocument
@@ -171,9 +174,9 @@ Terminal documents are never rewritten. `create` is idempotent.
 | --- | --- | --- | --- |
 | `transcribe_service` | `TranscribeJobFailed` | `TRANSCRIBE_FAILED` | 502 |
 | `transcribe_service` | `TranscribeTimeout` | `JOB_TIMEOUT` | 504 |
-| `orchestrator` | `AgentModelFailed` | `BEDROCK_FAILED` | 502 |
+| `orchestrator` | `AgentModelFailed` | `BEDROCK_FAILED` (legacy name; Nova API failure) | 502 |
 | `orchestrator` | `AgentOutputInvalid` | `PIPELINE_FAILED` | 500 |
-| `qa_agent` | `BedrockFailed` or any exception | `BEDROCK_FAILED` | 502 |
+| `qa_agent` | `BedrockFailed` or any exception | `BEDROCK_FAILED` (legacy name; Nova API failure) | 502 |
 | `ffmpeg_service` | `FFmpegFailed` | `PIPELINE_FAILED` | 500 |
 | `s3_service` | `ClientError` | `INTERNAL_ERROR` (route) / `PIPELINE_FAILED` (job) | 500 |
 | anything | unhandled | `INTERNAL_ERROR` | 500 |
@@ -186,7 +189,9 @@ The route layer sees one envelope; the job layer sees one document. No exception
 | --- | --- | --- |
 | `AWS_REGION` | Gauru | every service |
 | `S3_BUCKET` | Gauru | `s3_service`, `job_store` |
-| `BEDROCK_MODEL_ID` | Udi | `orchestrator`, `qa_agent` |
+| `NOVA_API_KEY` | Udi / deploy | `orchestrator`, `qa_agent`, `tools` (direct Amazon Nova API; required in real mode) |
+| `NOVA_MODEL_ID` | Udi | agent model id, default `nova-pro-v1` |
+| `BEDROCK_MODEL_ID` | Udi | legacy fallback used only when not a Bedrock ARN/prefix |
 | `FRONTEND_ORIGINS` | Yogi | CORS |
 | `MAX_UPLOAD_MB` | Yogi | presign validation |
 | `PRESIGN_EXPIRES_SECONDS` | Yogi | presign |
