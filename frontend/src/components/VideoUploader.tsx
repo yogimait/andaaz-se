@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   ApiError,
@@ -124,9 +125,9 @@ export function VideoUploader() {
 
   const latestLog =
     phase === "presigning"
-      ? "Requesting upload slot..."
+      ? "POST /api/uploads/presign → requesting upload slot..."
       : phase === "uploading"
-        ? `Uploading ${uploadProgress}%...`
+        ? `PUT upload_url → ${uploadProgress}% uploaded`
         : job?.stage_logs?.length
           ? job.stage_logs[job.stage_logs.length - 1].message
           : "Waiting for pipeline telemetry...";
@@ -147,9 +148,12 @@ export function VideoUploader() {
             Upload a cooking clip
           </h2>
           <p className="text-body-sm text-on-surface-variant">
-            Direct-to-S3 upload · MP4 / MOV up to 100 MB
+            Direct-to-S3 presigned PUT · MP4 / MOV up to 100 MB
           </p>
         </div>
+        <span className="font-mono text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-surface-container text-on-surface-variant">
+          POST /api/uploads/presign
+        </span>
       </div>
 
       {/* Dropzone Surface */}
@@ -333,11 +337,30 @@ export function VideoUploader() {
             </div>
           </div>
 
-          {/* Live Telemetry Log */}
+          {/* Live Telemetry Log + Open CTA */}
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
             <span className="font-mono text-mono-md text-on-surface-variant">
               {latestLog}
             </span>
+            {job?.job_id && (
+              <Link
+                href={`/recipe/${encodeURIComponent(job.job_id)}`}
+                className={`inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full font-label text-label-md transition-opacity duration-state-change ${
+                  phase === "completed"
+                    ? "bg-success text-on-success hover:opacity-90"
+                    : "bg-primary text-on-primary hover:bg-primary-container"
+                }`}
+              >
+                <span>
+                  {phase === "completed"
+                    ? "Open Structured Recipe"
+                    : "Track in Studio"}
+                </span>
+                <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                  arrow_forward
+                </span>
+              </Link>
+            )}
           </div>
         </div>
       )}

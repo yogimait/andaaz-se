@@ -1,9 +1,10 @@
 import { AppShell } from "@/components/AppShell";
+import { SampleCards } from "@/components/SampleCards";
 import { VideoUploader } from "@/components/VideoUploader";
 
 export default function HomePage() {
   return (
-    <AppShell>
+    <AppShell activeNav="upload">
       <div className="max-w-5xl mx-auto flex flex-col gap-section">
         {/* Hero Header */}
         <header className="flex flex-col gap-gutter-md">
@@ -25,9 +26,10 @@ export default function HomePage() {
           </p>
         </header>
 
-        {/* Primary Workspace Grid: Dropzone */}
+        {/* Primary Workspace Grid: Dropzone + Instant Samples */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
           <VideoUploader />
+          <SampleCards />
         </section>
       </div>
     </AppShell>

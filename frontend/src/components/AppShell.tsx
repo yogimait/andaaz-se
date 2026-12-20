@@ -4,11 +4,21 @@ import Link from "next/link";
 import { useState } from "react";
 
 interface AppShellProps {
+  activeNav: "upload" | "studio";
+  activeJobId?: string;
   children: React.ReactNode;
 }
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({
+  activeNav,
+  activeJobId,
+  children,
+}: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const studioHref = activeJobId
+    ? `/recipe/${encodeURIComponent(activeJobId)}`
+    : "/recipe/sample-gajar-halwa";
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
@@ -50,12 +60,30 @@ export function AppShell({ children }: AppShellProps) {
         >
           <Link
             href="/"
-            className="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-surface-container-lowest text-primary border border-outline-variant font-label text-label-lg"
+            className={
+              activeNav === "upload"
+                ? "flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-surface-container-lowest text-primary border border-outline-variant font-label text-label-lg"
+                : "flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label text-label-lg transition-colors duration-state-change"
+            }
           >
             <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
               cloud_upload
             </span>
-            <span>Upload</span>
+            <span>Upload &amp; Samples</span>
+          </Link>
+
+          <Link
+            href={studioHref}
+            className={
+              activeNav === "studio"
+                ? "flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-surface-container-lowest text-primary border border-outline-variant font-label text-label-lg"
+                : "flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label text-label-lg transition-colors duration-state-change"
+            }
+          >
+            <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
+              restaurant_menu
+            </span>
+            <span>Recipe Studio</span>
           </Link>
         </nav>
       </aside>
